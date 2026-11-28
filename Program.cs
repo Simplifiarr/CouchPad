@@ -1,12 +1,21 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Reflection;
 
 namespace CouchPad;
 
 static class Program
 {
     public const int Port = 7171;
+
+    /// <summary>The app icon at a given size, drawn from the embedded multi-size .ico so it stays sharp.</summary>
+    public static Icon AppIcon(Size size)
+    {
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("CouchPad.ico");
+        return s is null ? SystemIcons.Application : new Icon(s, size);
+    }
 
     public static string Version => typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "?";
 
@@ -83,15 +92,31 @@ static class Program
         return app;
     }
 
-    public static IEnumerable<string> LocalAddresses()
+    /// <summary>
+    /// IPv4 addresses the phone could use, best first: real network adapters with a gateway (the home
+    /// network), then VPN/tunnel adapters such as Tailscale, then the rest.
+    /// </summary>
+    public static List<(string Ip, string Adapter)> Addresses()
     {
+        var list = new List<(string Ip, string Adapter, int Rank)>();
         try
         {
-            return Dns.GetHostAddresses(Dns.GetHostName())
-                .Where(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a))
-                .Select(a => a.ToString())
-                .ToList();
+            foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (nic.OperationalStatus != OperationalStatus.Up || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback)
+                    continue;
+                var props = nic.GetIPProperties();
+                bool gateway = props.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork);
+                bool physical = nic.NetworkInterfaceType is NetworkInterfaceType.Ethernet or NetworkInterfaceType.Wireless80211
+                    or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetT;
+                int rank = physical && gateway ? 0 : physical ? 2 : 1;
+                foreach (var a in props.UnicastAddresses)
+                    if (a.Address.AddressFamily == AddressFamily.InterNetwork)
+                        list.Add((a.Address.ToString(), nic.Name, rank));
+            }
         }
-        catch { return ["localhost"]; }
+        catch { }
+        if (list.Count == 0) list.Add(("localhost", "this PC", 9));
+        return list.OrderBy(x => x.Rank).Select(x => (x.Ip, x.Adapter)).ToList();
     }
 }

@@ -7,6 +7,9 @@ sealed class Settings
 {
     public string Pin { get; set; } = "";
 
+    /// <summary>Raised after <see cref="NewPin"/> saves a new PIN.</summary>
+    public event Action? PinChanged;
+
     public static string Folder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CouchPad");
 
@@ -27,6 +30,7 @@ sealed class Settings
     {
         Pin = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
         Save();
+        PinChanged?.Invoke();
     }
 
     void Save()

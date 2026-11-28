@@ -24,52 +24,38 @@ sealed class Tray : ApplicationContext
         menu.Items.Add(new ToolStripMenuItem(IsAdmin ? "Admin windows: supported" : "Admin windows: not supported (not running as admin)")
             { Enabled = false });
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Pairing info…", null, (_, _) => ShowPairing());
-        menu.Items.Add("New PIN…", null, (_, _) => NewPin());
+        menu.Items.Add("Pair a phone or tablet…", null, (_, _) => ShowPairing());
+        menu.Items.Add("New PIN…", null, (_, _) => PairingForm.AskNewPin(null, settings));
         menu.Items.Add("Open log", null, (_, _) => OpenLog());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quit CouchPad", null, (_, _) => ExitThread());
 
         icon = new NotifyIcon
         {
-            Icon = AppIcon(),
+            Icon = Program.AppIcon(SystemInformation.SmallIconSize),
             Text = "CouchPad",
             ContextMenuStrip = menu,
             Visible = true,
         };
         icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowPairing(); };
         UpdatePinItem();
+        settings.PinChanged += UpdatePinItem;
 
         if (showStartBalloon)
             icon.ShowBalloonTip(5000, "CouchPad is running",
-                $"Pairing PIN: {settings.Pin}. Click the tray icon for the phone address.", ToolTipIcon.Info);
-    }
-
-    static Icon AppIcon()
-    {
-        try { return Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? SystemIcons.Application; }
-        catch { return SystemIcons.Application; }
+                "Click the tray icon to pair your phone or tablet.", ToolTipIcon.Info);
     }
 
     void UpdatePinItem() => pinItem.Text = $"Pairing PIN: {settings.Pin}";
 
+    PairingForm? pairing;
+
     void ShowPairing()
     {
-        var urls = string.Join(Environment.NewLine, Program.LocalAddresses().Select(a => $"   http://{a}:{Program.Port}"));
-        MessageBox.Show(
-            $"Pairing PIN:  {settings.Pin}{Environment.NewLine}{Environment.NewLine}" +
-            $"Open one of these on your phone or tablet:{Environment.NewLine}{urls}",
-            "CouchPad pairing", MessageBoxButtons.OK, MessageBoxIcon.Information);
-    }
-
-    void NewPin()
-    {
-        if (MessageBox.Show("Make a new PIN? Phones already paired stay connected until they reconnect, then they need the new PIN.",
-                "CouchPad", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
-        settings.NewPin();
-        UpdatePinItem();
-        Log.Write("PIN changed from the tray");
-        ShowPairing();
+        if (pairing is { IsDisposed: false }) { pairing.Activate(); return; }
+        pairing = new PairingForm(settings);
+        pairing.Show();
+        pairing.Activate();
     }
 
     static void OpenLog()

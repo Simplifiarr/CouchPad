@@ -8,6 +8,16 @@ const DEFAULTS = { sens: 2.0, accel: 0.6, scroll: 4, natural: true, autocap: fal
 const cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('cp.settings') || '{}'));
 const saveCfg = () => localStorage.setItem('cp.settings', JSON.stringify(cfg));
 
+// ---------- pairing from QR code ----------
+// The PC's QR code opens this page with #pin=123456. Store it and wipe it from the address bar.
+{
+  const m = /pin=(\d{6})/.exec(location.hash);
+  if (m) {
+    localStorage.setItem('cp.pin', m[1]);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+}
+
 // ---------- connection ----------
 let ws = null, authed = false, retry = 0, pingTimer = null;
 const rtts = [];
