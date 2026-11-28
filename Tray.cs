@@ -59,10 +59,14 @@ sealed class Tray : ApplicationContext
         pairing.Activate();
     }
 
-    static void EditSettings()
+    ShortcutListForm? shortcuts;
+
+    void EditSettings()
     {
-        // Shortcuts live in settings.json; phones pick up changes the next time they connect.
-        Process.Start(new ProcessStartInfo("notepad.exe", $"\"{Settings.FilePath}\"") { UseShellExecute = true });
+        if (shortcuts is { IsDisposed: false }) { shortcuts.Activate(); return; }
+        shortcuts = new ShortcutListForm(settings);
+        shortcuts.Show();
+        shortcuts.Activate();
     }
 
     static void OpenLog()

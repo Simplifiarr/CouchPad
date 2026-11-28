@@ -46,23 +46,16 @@ On the phone, open the address, enter the PIN once, and optionally use **Share �
 for a full-screen app.
 
 ## Shortcuts
-Tray menu → **Edit shortcuts…** opens `settings.json`. Each shortcut has a `Name` and one of:
+Tray menu → **Edit shortcuts…** opens a window where you can add, edit, remove and reorder the
+phone's ★ buttons. Each one can:
 
-| Field | Example | Does |
-|---|---|---|
-| `Keys` | `"Ctrl+Shift+Esc"`, `"Win+D"`, `"Alt+F4"` | presses the combo |
-| `Open` | `"steam://open/bigpicture"`, `"https://example.com"`, `"C:\\Tools\\app.exe"` | opens it as you (not as admin) |
-| `Action` | `"lock"` | locks the PC |
+- **Press keys:** tick Win/Ctrl/Alt/Shift and pick a key, or click the box and press the combo.
+- **Open a website, app or file:** type a link such as `steam://open/bigpicture`, or Browse to a program.
+  It opens as you, not with CouchPad's admin rights.
+- **Lock the PC.**
 
-```json
-"Shortcuts": [
-  { "Name": "Desktop", "Keys": "Win+D" },
-  { "Name": "Big Picture", "Open": "steam://open/bigpicture" },
-  { "Name": "Lock", "Action": "lock" }
-]
-```
-Save the file, then reload the page on your phone. Phones can only pick a shortcut from this list;
-they can't run anything else.
+Saved changes show up on connected phones right away. Phones can only pick a shortcut from this
+list; they can't run anything else. (The list is stored in `%APPDATA%\CouchPad\settings.json`.)
 
 ## Run without installing
 ```powershell

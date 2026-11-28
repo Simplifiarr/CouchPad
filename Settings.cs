@@ -14,6 +14,9 @@ sealed class Settings
     /// <summary>Raised after <see cref="NewPin"/> saves a new PIN.</summary>
     public event Action? PinChanged;
 
+    /// <summary>Raised after <see cref="SaveShortcuts"/>; connected phones refresh their shortcut row.</summary>
+    public event Action? ShortcutsChanged;
+
     public static string Folder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CouchPad");
 
@@ -74,6 +77,13 @@ sealed class Settings
         PinChanged?.Invoke();
     }
 
+    public void SaveShortcuts(List<Shortcut> list)
+    {
+        Shortcuts = list;
+        Save();
+        ShortcutsChanged?.Invoke();
+    }
+
     void Save()
     {
         Directory.CreateDirectory(Folder);
@@ -84,6 +94,15 @@ sealed class Settings
 /// <summary>A one-tap button. Set exactly one of Keys, Open or Action.</summary>
 sealed class Shortcut
 {
+    public Shortcut Clone() => (Shortcut)MemberwiseClone();
+
+    /// <summary>Plain-English description for the editor, such as "Presses Win+D".</summary>
+    public string Describe() =>
+        !string.IsNullOrWhiteSpace(Keys) ? $"Presses {Keys}"
+        : !string.IsNullOrWhiteSpace(Open) ? $"Opens {Open}"
+        : string.Equals(Action, "lock", StringComparison.OrdinalIgnoreCase) ? "Locks the PC"
+        : "Does nothing yet";
+
     public string Name { get; set; } = "";
 
     /// <summary>Key combo such as "Ctrl+Shift+Esc" or "Win+D".</summary>

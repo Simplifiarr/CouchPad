@@ -17,6 +17,7 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
     static readonly TimeSpan Lockout = TimeSpan.FromSeconds(60);
 
     bool authed;
+    readonly SemaphoreSlim sendLock = new(1, 1);   // WebSocket allows one send at a time
     readonly HashSet<char> heldButtons = [];
     readonly HashSet<ushort> heldKeys = [];
 
@@ -46,12 +47,30 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
             // Never leave a key or mouse button stuck down when a phone drops off.
             foreach (var b in heldButtons) Input.Button(b, up: true);
             foreach (var k in heldKeys) Input.KeyEvent(k, up: true);
+            settings.ShortcutsChanged -= OnShortcutsChanged;
             if (authed) Log.Write($"Disconnected: {ip}");
         }
     }
 
-    Task SendAsync(string s, CancellationToken ct) =>
-        ws.SendAsync(Encoding.UTF8.GetBytes(s), WebSocketMessageType.Text, true, ct);
+    async Task SendAsync(string s, CancellationToken ct)
+    {
+        await sendLock.WaitAsync(ct);
+        try { await ws.SendAsync(Encoding.UTF8.GetBytes(s), WebSocketMessageType.Text, true, ct); }
+        finally { sendLock.Release(); }
+    }
+
+    Task SendShortcutsAsync(CancellationToken ct)
+    {
+        var names = (settings.Shortcuts ?? []).Select(x => x.Name).ToList();
+        return SendAsync("sc " + JsonSerializer.Serialize(names), ct);
+    }
+
+    // Shortcuts edited on the PC show up on connected phones right away.
+    async void OnShortcutsChanged()
+    {
+        try { if (ws.State == WebSocketState.Open) await SendShortcutsAsync(CancellationToken.None); }
+        catch { /* phone went away; the receive loop cleans up */ }
+    }
 
     static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
@@ -70,8 +89,8 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
             if (authed)
             {
                 settings.ReloadShortcuts();
-                var names = (settings.Shortcuts ?? []).Select(x => x.Name).ToList();
-                await SendAsync("sc " + JsonSerializer.Serialize(names), ct);
+                await SendShortcutsAsync(ct);
+                settings.ShortcutsChanged += OnShortcutsChanged;
             }
             return;
         }
@@ -108,29 +127,7 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
     void RunShortcut(int index)
     {
         var list = settings.Shortcuts ?? [];
-        if (index < 0 || index >= list.Count) return;
-        var sc = list[index];
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(sc.Keys))
-            {
-                if (Input.ParseCombo(sc.Keys) is { } vks) Input.Combo(vks);
-                else Log.Write($"Shortcut \"{sc.Name}\": unknown keys \"{sc.Keys}\"");
-            }
-            else if (!string.IsNullOrWhiteSpace(sc.Open))
-            {
-                // Through Explorer so it opens as the signed-in user, not with CouchPad's admin rights.
-                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{sc.Open}\"") { UseShellExecute = false });
-            }
-            else if (string.Equals(sc.Action, "lock", StringComparison.OrdinalIgnoreCase))
-            {
-                Input.Lock();
-            }
-        }
-        catch (Exception e)
-        {
-            Log.Write($"Shortcut \"{sc.Name}\" failed: {e.Message}");
-        }
+        if (index >= 0 && index < list.Count) ShortcutRunner.Run(list[index]);
     }
 
     string TryAuth(string attempt)
@@ -152,5 +149,33 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
         failures[ip] = (count, now + Lockout);
         Log.Write($"Wrong PIN from {ip} ({count}/{MaxFailures})");
         return count >= MaxFailures ? "locked" : "no";
+    }
+}
+
+static class ShortcutRunner
+{
+    public static void Run(Shortcut sc)
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(sc.Keys))
+            {
+                if (Input.ParseCombo(sc.Keys) is { } vks) Input.Combo(vks);
+                else Log.Write($"Shortcut \"{sc.Name}\": unknown keys \"{sc.Keys}\"");
+            }
+            else if (!string.IsNullOrWhiteSpace(sc.Open))
+            {
+                // Through Explorer so it opens as the signed-in user, not with CouchPad's admin rights.
+                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{sc.Open}\"") { UseShellExecute = false });
+            }
+            else if (string.Equals(sc.Action, "lock", StringComparison.OrdinalIgnoreCase))
+            {
+                Input.Lock();
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Write($"Shortcut \"{sc.Name}\" failed: {e.Message}");
+        }
     }
 }
