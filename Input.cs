@@ -126,6 +126,49 @@ static class Input
         Send(list.ToArray());
     }
 
+    [DllImport("user32.dll")]
+    static extern bool LockWorkStation();
+
+    /// <summary>Locks the PC. (Windows ignores an injected Win+L, so this uses the API.)</summary>
+    public static void Lock() => LockWorkStation();
+
+    static readonly Dictionary<string, ushort> KeyNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ctrl"] = VK_CONTROL, ["control"] = VK_CONTROL, ["alt"] = VK_MENU, ["shift"] = VK_SHIFT,
+        ["win"] = VK_LWIN, ["windows"] = VK_LWIN, ["tab"] = VK_TAB, ["enter"] = VK_RETURN, ["return"] = VK_RETURN,
+        ["esc"] = 0x1B, ["escape"] = 0x1B, ["space"] = 0x20, ["backspace"] = VK_BACK,
+        ["pgup"] = 0x21, ["pageup"] = 0x21, ["pgdn"] = 0x22, ["pagedown"] = 0x22, ["end"] = 0x23, ["home"] = 0x24,
+        ["left"] = 0x25, ["up"] = 0x26, ["right"] = 0x27, ["down"] = 0x28,
+        ["printscreen"] = 0x2C, ["prtsc"] = 0x2C, ["insert"] = 0x2D, ["ins"] = 0x2D, ["delete"] = 0x2E, ["del"] = 0x2E,
+        ["apps"] = 0x5D, ["menu"] = 0x5D,
+        ["mute"] = 0xAD, ["volumedown"] = 0xAE, ["volumeup"] = 0xAF,
+        ["next"] = 0xB0, ["previous"] = 0xB1, ["prev"] = 0xB1, ["stop"] = 0xB2, ["playpause"] = 0xB3,
+    };
+
+    /// <summary>Parses "Ctrl+Shift+Esc" style combos. Returns null if any part is unknown.</summary>
+    public static List<ushort>? ParseCombo(string combo)
+    {
+        var vks = new List<ushort>();
+        foreach (var raw in combo.Split('+', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (KeyNames.TryGetValue(raw, out var vk)) vks.Add(vk);
+            else if (raw.Length == 1 && char.IsAsciiLetterOrDigit(raw[0])) vks.Add(char.ToUpperInvariant(raw[0]));
+            else if (raw.Length is 2 or 3 && (raw[0] is 'F' or 'f') && int.TryParse(raw[1..], out int f) && f is >= 1 and <= 24)
+                vks.Add((ushort)(0x70 + f - 1));
+            else return null;
+        }
+        return vks.Count > 0 ? vks : null;
+    }
+
+    /// <summary>Presses the keys in order, then releases them in reverse, in one batch.</summary>
+    public static void Combo(List<ushort> vks)
+    {
+        var list = new List<INPUT>(vks.Count * 2);
+        foreach (var vk in vks) list.Add(Key(vk, false));
+        for (int i = vks.Count - 1; i >= 0; i--) list.Add(Key(vks[i], true));
+        Send(list.ToArray());
+    }
+
     /// <summary>
     /// Types text. Normally sent as Unicode so any character works regardless of keyboard layout.
     /// When Ctrl, Alt or Win is held, letters go out as real keys so shortcuts like Ctrl+C work.

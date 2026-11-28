@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace CouchPad;
 
@@ -65,6 +67,12 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
         {
             if (cmd != "a") { await SendAsync("auth", ct); return; }
             await SendAsync(TryAuth(rest), ct);
+            if (authed)
+            {
+                settings.ReloadShortcuts();
+                var names = (settings.Shortcuts ?? []).Select(x => x.Name).ToList();
+                await SendAsync("sc " + JsonSerializer.Serialize(names), ct);
+            }
             return;
         }
 
@@ -87,12 +95,41 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
                 case "kd": { var vk = Vk(p[0]); heldKeys.Add(vk); Input.KeyEvent(vk, up: false); break; }
                 case "ku": { var vk = Vk(p[0]); heldKeys.Remove(vk); Input.KeyEvent(vk, up: true); break; }
                 case "k": Input.KeyTap(Vk(p[0])); break;
+                case "x": RunShortcut(Int(p[0])); break;
                 case "p": await SendAsync(msg, ct); break;
             }
         }
         catch (Exception e) when (e is FormatException or IndexOutOfRangeException or OverflowException)
         {
             // Ignore malformed frames.
+        }
+    }
+
+    void RunShortcut(int index)
+    {
+        var list = settings.Shortcuts ?? [];
+        if (index < 0 || index >= list.Count) return;
+        var sc = list[index];
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(sc.Keys))
+            {
+                if (Input.ParseCombo(sc.Keys) is { } vks) Input.Combo(vks);
+                else Log.Write($"Shortcut \"{sc.Name}\": unknown keys \"{sc.Keys}\"");
+            }
+            else if (!string.IsNullOrWhiteSpace(sc.Open))
+            {
+                // Through Explorer so it opens as the signed-in user, not with CouchPad's admin rights.
+                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{sc.Open}\"") { UseShellExecute = false });
+            }
+            else if (string.Equals(sc.Action, "lock", StringComparison.OrdinalIgnoreCase))
+            {
+                Input.Lock();
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Write($"Shortcut \"{sc.Name}\" failed: {e.Message}");
         }
     }
 

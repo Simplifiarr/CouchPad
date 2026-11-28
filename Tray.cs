@@ -26,6 +26,7 @@ sealed class Tray : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Pair a phone or tablet…", null, (_, _) => ShowPairing());
         menu.Items.Add("New PIN…", null, (_, _) => PairingForm.AskNewPin(null, settings));
+        menu.Items.Add("Edit shortcuts…", null, (_, _) => EditSettings());
         menu.Items.Add("Open log", null, (_, _) => OpenLog());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quit CouchPad", null, (_, _) => ExitThread());
@@ -56,6 +57,12 @@ sealed class Tray : ApplicationContext
         pairing = new PairingForm(settings);
         pairing.Show();
         pairing.Activate();
+    }
+
+    static void EditSettings()
+    {
+        // Shortcuts live in settings.json; phones pick up changes the next time they connect.
+        Process.Start(new ProcessStartInfo("notepad.exe", $"\"{Settings.FilePath}\"") { UseShellExecute = true });
     }
 
     static void OpenLog()

@@ -26,7 +26,7 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 ## Wire protocol (text frames)
 | Frame | Meaning |
 |---|---|
-| `a <pin>` | auth, server replies `ok` / `no` / `locked` |
+| `a <pin>` | auth, server replies `ok` / `no` / `locked`; after `ok` it sends `sc ["names"]` (shortcut list) |
 | `m dx dy` | relative mouse move |
 | `s v h` | scroll, wheel units (120 = one notch) |
 | `c l\|r\|m` | click |
@@ -34,12 +34,14 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 | `t <text>` | type text (Unicode; real keys when Ctrl/Alt/Win are held) |
 | `b n` | backspace n times |
 | `kd vk` / `ku vk` / `k vk` | key down / up / tap (hex VK code) |
+| `x i` | run shortcut number i (defined only on the PC) |
 | `p <id>` | ping, echoed back |
 
-## Phase 1 (latency test)
-Touchpad + keyboard + key bar. Compare side by side with Moonlight's touchpad.
+## Done
+- 1.0 touchpad, phone keyboard, key bar, PIN. 1.1 tray app + autostart installer (admin windows).
+- 1.2 icon, QR pairing. 1.3 shortcuts row, tablet/landscape layout.
 
 ## Later
 - UAC consent screen (secure desktop) would need a SYSTEM service like Sunshine's.
 - WebRTC data channel (UDP-like) if WebSocket isn't snappy enough.
-- Tailnet HTTPS, home-screen icon, shortcut buttons, tablet layout, optional gamepad (ViGEm).
+- Optional gamepad mode (ViGEm), HTTPS.

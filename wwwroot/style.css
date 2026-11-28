@@ -49,6 +49,14 @@ button:active, button.pressed { filter: brightness(1.4); }
 #keys button { flex-shrink: 0; min-width: 52px; }
 #keys button.on { background: var(--key-on); }
 
+#shortcuts {
+  display: flex; gap: 6px; padding: 0 8px 8px; overflow-x: auto; flex-shrink: 0;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+#shortcuts::-webkit-scrollbar { display: none; }
+#shortcuts.hidden { display: none; }
+#shortcuts button { flex-shrink: 0; background: #2a2f45; color: #cfd8ff; }
+
 #pad {
   flex: 1; margin: 0 8px; border-radius: 16px; background: var(--panel);
   touch-action: none; position: relative; min-height: 120px;
@@ -85,3 +93,38 @@ button:active, button.pressed { filter: brightness(1.4); }
 .primary { background: var(--key-on); width: 100%; }
 .actions { display: flex; gap: 8px; margin-top: 16px; }
 .actions button { flex: 1; }
+
+/* ---------- tablets and wide screens ---------- */
+/* Wide enough: keys wrap into rows instead of scrolling sideways, and get bigger. */
+@media (min-width: 700px) {
+  #keys, #shortcuts { flex-wrap: wrap; overflow: visible; }
+  #keys button, #shortcuts button { min-height: 46px; min-width: 64px; font-size: 17px; }
+}
+
+/* Landscape: touchpad on the left, keys and shortcuts in a column on the right. */
+@media (min-width: 700px) and (orientation: landscape) {
+  #app {
+    display: grid;
+    grid-template-columns: 1fr minmax(300px, 34%);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "header header"
+      "pad    keys"
+      "pad    shortcuts"
+      "buttons shortcuts";
+  }
+  header { grid-area: header; }
+  #keys { grid-area: keys; padding: 8px 8px 8px 0; align-content: flex-start; overflow-y: auto; max-height: 58dvh; }
+  #shortcuts { grid-area: shortcuts; padding: 0 8px 8px 0; align-content: flex-start; overflow-y: auto; min-height: 0; max-height: 100%; }
+  #pad { grid-area: pad; margin: 8px; }
+  #buttons { grid-area: buttons; padding-top: 0; }
+  #keys button, #shortcuts button { flex: 1 0 auto; }
+}
+
+/* Phones turned sideways: short screen, so smaller keys. */
+@media (min-width: 700px) and (orientation: landscape) and (max-height: 500px) {
+  header { padding: 4px 12px; }
+  #keys button, #shortcuts button { min-height: 36px; min-width: 48px; font-size: 14px; padding: 6px 10px; }
+  #keys { max-height: 50dvh; }
+  #buttons button { padding: 10px; }
+}

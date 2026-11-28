@@ -4,7 +4,7 @@
 const $ = (id) => document.getElementById(id);
 
 // ---------- settings ----------
-const DEFAULTS = { sens: 2.0, accel: 0.6, scroll: 4, natural: true, autocap: false };
+const DEFAULTS = { sens: 2.0, accel: 0.6, scroll: 4, natural: true, autocap: false, shortcuts: true };
 const cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('cp.settings') || '{}'));
 const saveCfg = () => localStorage.setItem('cp.settings', JSON.stringify(cfg));
 
@@ -63,6 +63,8 @@ function onMessage(m) {
     showPin('Too many tries. Wait a minute.');
   } else if (m === 'auth') {
     showPin('');
+  } else if (m.startsWith('sc ')) {
+    renderShortcuts(JSON.parse(m.slice(3)));
   } else if (m.startsWith('p ')) {
     const ms = performance.now() - parseFloat(m.slice(2));
     rtts.push(ms); if (rtts.length > 5) rtts.shift();
@@ -125,6 +127,27 @@ $('keys').addEventListener('click', (e) => {
     altTabTimer = setTimeout(() => { send('ku 12'); altTabTimer = null; }, 1200);
   }
 });
+
+// ---------- shortcuts (defined on the PC in settings.json) ----------
+let shortcutNames = [];
+function renderShortcuts(names) {
+  shortcutNames = names;
+  const row = $('shortcuts');
+  row.replaceChildren(...names.map((name, i) => {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.addEventListener('click', () => { send('x ' + i); releaseSticky(); });
+    return b;
+  }));
+  applyShortcutsVisible();
+}
+function applyShortcutsVisible() {
+  const show = cfg.shortcuts && shortcutNames.length > 0;
+  $('shortcuts').classList.toggle('hidden', !show);
+  $('scBtn').classList.toggle('on', show);
+  $('scBtn').style.display = shortcutNames.length ? '' : 'none';
+}
+$('scBtn').addEventListener('click', () => { cfg.shortcuts = !cfg.shortcuts; saveCfg(); applyShortcutsVisible(); });
 
 // ---------- mouse buttons ----------
 for (const [id, btn] of [['lb', 'l'], ['mb', 'm'], ['rb', 'r']]) {
@@ -342,5 +365,6 @@ $('setClose').addEventListener('click', () => $('setDlg').classList.add('hidden'
 $('unpair').addEventListener('click', () => { localStorage.removeItem('cp.pin'); location.reload(); });
 
 applyAutocap();
+applyShortcutsVisible();
 resetKb();
 connect();

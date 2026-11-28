@@ -14,7 +14,11 @@ and you just want to point, click and type from your phone without opening a sec
   Backspace, Delete, Alt+Tab, Home/End, PgUp/PgDn, volume and play/pause.
 - **Low latency:** every touch is sent the moment it happens over a WebSocket and injected with
   Windows `SendInput`, the same input path Sunshine uses. The page shows live round-trip time.
-- **Pairing PIN** so only your devices can control the PC. Five wrong tries locks that device out for a minute.
+- **Shortcuts row (★):** one-tap buttons you define on the PC: key combos, links or programs, and Lock.
+- **Tablet layout:** in landscape the touchpad sits beside the keys and shortcuts.
+- **Pairing:** scan the QR code from the tray and you're paired. Or type the 6-digit PIN.
+  Five wrong tries locks that device out for a minute.
+- **Tray app** that can start with Windows, with admin rights so it also works in admin windows.
 
 ## Requirements
 - Windows 10 or 11
@@ -40,6 +44,25 @@ your phone, such as `http://192.168.1.20:7171`. The tray menu can also make a ne
 
 On the phone, open the address, enter the PIN once, and optionally use **Share → Add to Home Screen**
 for a full-screen app.
+
+## Shortcuts
+Tray menu → **Edit shortcuts…** opens `settings.json`. Each shortcut has a `Name` and one of:
+
+| Field | Example | Does |
+|---|---|---|
+| `Keys` | `"Ctrl+Shift+Esc"`, `"Win+D"`, `"Alt+F4"` | presses the combo |
+| `Open` | `"steam://open/bigpicture"`, `"https://example.com"`, `"C:\\Tools\\app.exe"` | opens it as you (not as admin) |
+| `Action` | `"lock"` | locks the PC |
+
+```json
+"Shortcuts": [
+  { "Name": "Desktop", "Keys": "Win+D" },
+  { "Name": "Big Picture", "Open": "steam://open/bigpicture" },
+  { "Name": "Lock", "Action": "lock" }
+]
+```
+Save the file, then reload the page on your phone. Phones can only pick a shortcut from this list;
+they can't run anything else.
 
 ## Run without installing
 ```powershell
