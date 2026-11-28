@@ -21,27 +21,41 @@ and you just want to point, click and type from your phone without opening a sec
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) to build
 - Phone or tablet on the same network as the PC (or a VPN such as Tailscale)
 
-## Build and run
+## Install (starts automatically)
+Open PowerShell **as administrator** and run:
 ```powershell
 git clone https://github.com/Simplifiarr/CouchPad.git
 cd CouchPad
-dotnet build -c Release -o bin\app
-bin\app\CouchPad.exe
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
+This builds CouchPad into `C:\Program Files\CouchPad`, allows port 7171 through Windows Firewall on
+Private networks, and adds a logon task that starts it with admin rights, so it also works in admin
+windows. Re-run the script after `git pull` to update. `scripts\uninstall.ps1` removes it all.
 
-The window shows your **pairing PIN** and the addresses to open on your phone, such as
-`http://192.168.1.20:7171`. Allow CouchPad through Windows Firewall when asked (private networks).
+If your home network is marked Public in Windows, add `-AllowPublicNetworks` (or switch the network to Private).
+
+## Use
+CouchPad lives in the system tray. Click its icon for your **pairing PIN** and the address to open on
+your phone, such as `http://192.168.1.20:7171`. The tray menu can also make a new PIN and open the log.
 
 On the phone, open the address, enter the PIN once, and optionally use **Share → Add to Home Screen**
 for a full-screen app.
 
-The PIN is stored in `%APPDATA%\CouchPad\settings.json`. Delete that file to get a new one.
+## Run without installing
+```powershell
+dotnet build -c Release -o bin\app
+bin\app\CouchPad.exe
+```
+Started this way it runs without admin rights, so admin windows (Task Manager, installers) ignore it.
+
+Settings and the log live in `%APPDATA%\CouchPad`. Delete `settings.json` there to reset the PIN.
 
 ## Security notes
 - CouchPad can type and click anything on your PC. Only run it on networks you trust, and never
   forward port 7171 to the internet. Use a VPN such as Tailscale for remote access.
 - Traffic is plain HTTP on the local network. Over Tailscale it is encrypted by the VPN.
-- Windows doesn't let normal programs type into admin windows. Run CouchPad as administrator if you need that.
+- Windows doesn't let normal programs type into admin windows; the installer runs CouchPad with admin rights
+  to cover that. The UAC consent screen itself still can't be controlled.
 
 ## Protocol
 See [PLAN.md](PLAN.md) for the design and the WebSocket message format.

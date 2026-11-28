@@ -40,6 +40,6 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 Touchpad + keyboard + key bar. Compare side by side with Moonlight's touchpad.
 
 ## Later
-- Run elevated / as a service so UAC prompts and admin windows accept input.
+- UAC consent screen (secure desktop) would need a SYSTEM service like Sunshine's.
 - WebRTC data channel (UDP-like) if WebSocket isn't snappy enough.
 - Tailnet HTTPS, home-screen icon, shortcut buttons, tablet layout, optional gamepad (ViGEm).
