@@ -1,0 +1,336 @@
+'use strict';
+// CouchPad client: touchpad + keyboard over a WebSocket. Every event is sent the moment it happens.
+
+const $ = (id) => document.getElementById(id);
+
+// ---------- settings ----------
+const DEFAULTS = { sens: 2.0, accel: 0.6, scroll: 4, natural: true, autocap: false };
+const cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('cp.settings') || '{}'));
+const saveCfg = () => localStorage.setItem('cp.settings', JSON.stringify(cfg));
+
+// ---------- connection ----------
+let ws = null, authed = false, retry = 0, pingTimer = null;
+const rtts = [];
+
+function setStatus(text, state) {
+  $('status').textContent = text;
+  $('dot').className = 'dot' + (state ? ' ' + state : '');
+}
+
+function connect() {
+  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+  authed = false;
+  setStatus('Connecting…');
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => {
+    retry = 0;
+    const pin = localStorage.getItem('cp.pin');
+    if (pin) ws.send('a ' + pin); else showPin('');
+  };
+  ws.onmessage = (ev) => onMessage(ev.data);
+  ws.onclose = () => {
+    authed = false;
+    clearInterval(pingTimer);
+    setStatus('Disconnected', 'bad');
+    $('rtt').textContent = '';
+    setTimeout(connect, Math.min(5000, 500 * 2 ** retry++));
+  };
+}
+
+function onMessage(m) {
+  if (m === 'ok') {
+    authed = true;
+    hidePin();
+    setStatus('Connected', 'ok');
+    clearInterval(pingTimer);
+    ping();
+    pingTimer = setInterval(ping, 2000);
+  } else if (m === 'no') {
+    localStorage.removeItem('cp.pin');
+    showPin('Wrong PIN, try again.');
+  } else if (m === 'locked') {
+    localStorage.removeItem('cp.pin');
+    showPin('Too many tries. Wait a minute.');
+  } else if (m === 'auth') {
+    showPin('');
+  } else if (m.startsWith('p ')) {
+    const ms = performance.now() - parseFloat(m.slice(2));
+    rtts.push(ms); if (rtts.length > 5) rtts.shift();
+    const avg = rtts.reduce((a, b) => a + b, 0) / rtts.length;
+    $('rtt').textContent = avg.toFixed(avg < 10 ? 1 : 0) + ' ms';
+  }
+}
+
+function ping() { if (authed) ws.send('p ' + performance.now().toFixed(2)); }
+
+function send(s) { if (authed && ws.readyState === 1) ws.send(s); }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { retry = 0; connect(); }
+});
+
+// ---------- pairing ----------
+function showPin(err) {
+  $('pinErr').textContent = err;
+  $('pinDlg').classList.remove('hidden');
+  $('pinIn').value = '';
+  setTimeout(() => $('pinIn').focus(), 50);
+}
+function hidePin() { $('pinDlg').classList.add('hidden'); }
+function submitPin() {
+  const pin = $('pinIn').value.replace(/\D/g, '');
+  if (pin.length !== 6) { $('pinErr').textContent = 'The PIN is 6 digits.'; return; }
+  localStorage.setItem('cp.pin', pin);
+  if (ws && ws.readyState === 1) ws.send('a ' + pin); else connect();
+}
+$('pinOk').addEventListener('click', submitPin);
+$('pinIn').addEventListener('input', () => { if ($('pinIn').value.length === 6) submitPin(); });
+
+// ---------- sticky modifiers ----------
+// Tap Ctrl/Alt/Shift/Win once: held for the next key, text or click, then released. Tap again to cancel.
+const sticky = new Set();
+function releaseSticky() {
+  for (const vk of sticky) send('ku ' + vk);
+  sticky.clear();
+  document.querySelectorAll('#keys [data-mod]').forEach((b) => b.classList.remove('on'));
+}
+
+// ---------- key bar ----------
+let altTabTimer = null;
+$('keys').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.mod) {
+    const vk = b.dataset.mod;
+    if (sticky.has(vk)) { sticky.delete(vk); send('ku ' + vk); b.classList.remove('on'); }
+    else { sticky.add(vk); send('kd ' + vk); b.classList.add('on'); }
+  } else if (b.dataset.k) {
+    send('k ' + b.dataset.k);
+    releaseSticky();
+  } else if (b.dataset.combo === '12,09') {
+    // Alt stays down for a moment so repeated taps cycle through windows.
+    if (!altTabTimer) send('kd 12');
+    send('k 09');
+    clearTimeout(altTabTimer);
+    altTabTimer = setTimeout(() => { send('ku 12'); altTabTimer = null; }, 1200);
+  }
+});
+
+// ---------- mouse buttons ----------
+for (const [id, btn] of [['lb', 'l'], ['mb', 'm'], ['rb', 'r']]) {
+  const el = $(id);
+  const down = (e) => { e.preventDefault(); el.classList.add('pressed'); send('d ' + btn); };
+  const up = (e) => {
+    e.preventDefault();
+    if (!el.classList.contains('pressed')) return;
+    el.classList.remove('pressed'); send('u ' + btn); releaseSticky();
+  };
+  el.addEventListener('touchstart', down, { passive: false });
+  el.addEventListener('touchend', up, { passive: false });
+  el.addEventListener('touchcancel', up, { passive: false });
+  el.addEventListener('mousedown', down);
+  el.addEventListener('mouseup', up);
+  el.addEventListener('mouseleave', up);
+}
+
+// ---------- touchpad ----------
+const pad = $('pad');
+const pts = new Map();          // touch id -> {x, y}
+let g = null;                   // current gesture
+let lastTapEnd = -1e9, dragging = false, holdTimer = 0;
+let accX = 0, accY = 0, accV = 0, accH = 0, lastMoveT = 0;
+
+// Timing uses performance.now(): Safari's touch event timestamps aren't reliable to compare.
+const TAP_MS = 250, TAP_SLOP = 10, DRAG_WINDOW = 400, DRAG_START = 6, HOLD_MS = 450;
+const now = () => performance.now();
+
+function startDrag() {
+  if (dragging) return;
+  dragging = true;
+  send('d l');
+  pad.classList.add('dragging');
+}
+function endDrag() {
+  if (!dragging) return;
+  dragging = false;
+  send('u l');
+  pad.classList.remove('dragging');
+}
+function cancelHold() { clearTimeout(holdTimer); holdTimer = 0; }
+
+function moveBy(dx, dy, t) {
+  const dt = Math.max(1, t - lastMoveT);
+  lastMoveT = t;
+  const speed = Math.hypot(dx, dy) / dt;             // px per ms
+  const gain = cfg.sens * (1 + cfg.accel * Math.min(speed, 3));
+  accX += dx * gain; accY += dy * gain;
+  const ix = Math.trunc(accX), iy = Math.trunc(accY);
+  if (ix || iy) { accX -= ix; accY -= iy; send(`m ${ix} ${iy}`); }
+}
+
+function scrollBy(dx, dy) {
+  // Wheel units: 120 = one notch. Positive vertical = scroll up.
+  const dir = cfg.natural ? 1 : -1;
+  accV += dy * cfg.scroll * dir;
+  accH += -dx * cfg.scroll * dir;
+  const iv = Math.trunc(accV), ih = Math.trunc(accH);
+  if (iv || ih) { accV -= iv; accH -= ih; send(`s ${iv} ${ih}`); }
+}
+
+pad.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  pad.classList.add('used');
+  const t0 = now();
+  for (const t of e.changedTouches) pts.set(t.identifier, { x: t.clientX, y: t.clientY });
+  if (!g) {
+    g = { start: t0, max: 0, travel: 0, dragCandidate: t0 - lastTapEnd < DRAG_WINDOW };
+    accX = accY = accV = accH = 0;
+    // Press and hold (without moving) also starts a drag.
+    cancelHold();
+    holdTimer = setTimeout(() => {
+      holdTimer = 0;
+      if (g && g.max === 1 && pts.size === 1 && g.travel < TAP_SLOP) startDrag();
+    }, HOLD_MS);
+  }
+  g.max = Math.max(g.max, pts.size);
+  if (g.max > 1) cancelHold();
+  lastMoveT = t0;
+}, { passive: false });
+
+pad.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (!g) return;
+  let sx = 0, sy = 0;
+  for (const t of e.changedTouches) {
+    const p = pts.get(t.identifier);
+    if (!p) continue;
+    sx += t.clientX - p.x; sy += t.clientY - p.y;
+    p.x = t.clientX; p.y = t.clientY;
+  }
+  g.travel += g.max === 2 ? Math.hypot(sx / 2, sy / 2) : Math.hypot(sx, sy);
+  if (g.travel >= TAP_SLOP) cancelHold();
+  if (g.max === 1) {
+    if (g.dragCandidate && g.travel > DRAG_START) startDrag();
+    moveBy(sx, sy, now());
+  } else if (g.max === 2 && pts.size === 2) {
+    scrollBy(sx / 2, sy / 2);
+  }
+}, { passive: false });
+
+function touchEnd(e) {
+  e.preventDefault();
+  for (const t of e.changedTouches) pts.delete(t.identifier);
+  if (pts.size || !g) return;
+  cancelHold();
+  const t1 = now();
+  const tap = t1 - g.start < TAP_MS && g.travel < TAP_SLOP;
+  if (dragging) {
+    endDrag();
+  } else if (tap) {
+    if (g.max === 1) { send('c l'); lastTapEnd = t1; }
+    else if (g.max === 2) send('c r');
+    else if (g.max === 3) send('c m');
+    releaseSticky();
+  }
+  g = null;
+}
+pad.addEventListener('touchend', touchEnd, { passive: false });
+pad.addEventListener('touchcancel', touchEnd, { passive: false });
+
+// Mouse fallback so the page can be tried from a desktop browser: drag to move, click to click.
+let mdown = null;
+pad.addEventListener('mousedown', (e) => { mdown = { x: e.clientX, y: e.clientY, moved: 0 }; lastMoveT = e.timeStamp; });
+window.addEventListener('mousemove', (e) => {
+  if (!mdown) return;
+  const dx = e.clientX - mdown.x, dy = e.clientY - mdown.y;
+  mdown.x = e.clientX; mdown.y = e.clientY; mdown.moved += Math.hypot(dx, dy);
+  moveBy(dx, dy, e.timeStamp);
+});
+window.addEventListener('mouseup', () => {
+  if (mdown && mdown.moved < TAP_SLOP) { send('c l'); releaseSticky(); }
+  mdown = null;
+});
+pad.addEventListener('wheel', (e) => { e.preventDefault(); send(`s ${Math.round(-e.deltaY)} ${Math.round(e.deltaX)}`); }, { passive: false });
+
+// Stop iOS pinch-zoom and double-tap zoom anywhere on the page.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
+
+// ---------- keyboard ----------
+// The phone's own keyboard types into a hidden text box. We diff the box after every change and
+// send backspaces + new text, so autocorrect, swipe typing, dictation and ". " shortcuts all land right.
+// The box is pre-filled with spaces so Backspace still registers when "empty".
+const kb = $('kb');
+const SENTINEL = ' '.repeat(8);
+let prev = SENTINEL, composing = false;
+
+function resetKb() { kb.value = SENTINEL; prev = SENTINEL; kb.setSelectionRange(kb.value.length, kb.value.length); }
+
+function syncKb() {
+  const cur = kb.value;
+  let i = 0;
+  const n = Math.min(prev.length, cur.length);
+  while (i < n && prev[i] === cur[i]) i++;
+  // Don't split an emoji (surrogate pair) in half.
+  if (i > 0 && /[\uD800-\uDBFF]/.test(cur[i - 1] || '')) i--;
+  const del = [...prev.slice(i)].length;   // count characters, not UTF-16 units
+  const add = cur.slice(i);
+  if (!del && !add) return;
+  if (del) send('b ' + del);
+  if (add) send('t ' + add);
+  prev = cur;
+  const hadSticky = sticky.size > 0;
+  releaseSticky();
+  if (hadSticky || add.includes('\n') || cur.length < 3 || cur.length > 300) resetKb();
+}
+
+kb.addEventListener('compositionstart', () => { composing = true; });
+kb.addEventListener('compositionend', () => { composing = false; syncKb(); });
+kb.addEventListener('input', () => { if (!composing) syncKb(); });
+
+function applyAutocap() {
+  kb.setAttribute('autocapitalize', cfg.autocap ? 'sentences' : 'off');
+  kb.setAttribute('autocorrect', 'on');
+}
+
+$('kbBtn').addEventListener('click', () => {
+  if (document.activeElement === kb) { kb.blur(); return; }
+  resetKb();
+  kb.focus();   // must run inside the tap handler or iOS won't show the keyboard
+});
+kb.addEventListener('focus', () => $('kbBtn').classList.add('on'));
+kb.addEventListener('blur', () => $('kbBtn').classList.remove('on'));
+
+// Keep the layout above the on-screen keyboard.
+function fitViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const app = $('app');
+  app.style.height = vv.height + 'px';
+  app.style.top = vv.offsetTop + 'px';
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', fitViewport);
+  visualViewport.addEventListener('scroll', fitViewport);
+}
+
+// ---------- settings dialog ----------
+function bindRange(id, key, fmt) {
+  const el = $(id), out = $(id + 'Out');
+  el.value = cfg[key]; out.textContent = fmt(cfg[key]);
+  el.addEventListener('input', () => { cfg[key] = parseFloat(el.value); out.textContent = fmt(cfg[key]); saveCfg(); });
+}
+bindRange('sens', 'sens', (v) => v.toFixed(1) + '×');
+bindRange('accel', 'accel', (v) => v.toFixed(2));
+bindRange('scroll', 'scroll', (v) => v.toFixed(1));
+$('invert').checked = cfg.natural;
+$('invert').addEventListener('change', () => { cfg.natural = $('invert').checked; saveCfg(); });
+$('autocap').checked = cfg.autocap;
+$('autocap').addEventListener('change', () => { cfg.autocap = $('autocap').checked; saveCfg(); applyAutocap(); });
+$('setBtn').addEventListener('click', () => $('setDlg').classList.remove('hidden'));
+$('setClose').addEventListener('click', () => $('setDlg').classList.add('hidden'));
+$('unpair').addEventListener('click', () => { localStorage.removeItem('cp.pin'); location.reload(); });
+
+applyAutocap();
+resetKb();
+connect();

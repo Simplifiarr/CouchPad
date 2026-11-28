@@ -1,0 +1,45 @@
+# CouchPad
+
+Control a Windows PC from a phone or tablet browser (iOS Safari works; no app install, no video stream).
+Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
+
+## Why not fork Moonlight
+- Moonlight talks to Sunshine over UDP/ENet with encrypted control packets. Browsers can't open UDP sockets.
+- Browser relays (moonlight-web-stream) still open a full Sunshine session, which still encodes video.
+- Forking Sunshine means maintaining a big C++ fork across every Sunshine update.
+- Moonlight's "no lag" is just: send each event immediately, inject with SendInput. We copy that.
+
+## Design
+- **Server:** C# / .NET 10, ASP.NET Core (Kestrel), port **7171**, LAN + tailnet.
+  - Serves the web page from `wwwroot/`, input over WebSocket `/ws` (TCP_NODELAY is Kestrel's default).
+  - Pairing PIN (6 digits) generated on first run, stored in `%APPDATA%\CouchPad\settings.json`, shown in the console.
+    5 wrong PINs from one IP = 60 s lockout.
+  - Releases any held keys/buttons when a phone disconnects.
+- **Page:** plain HTML/JS, add to Home Screen for full screen.
+  - Touchpad: 1 finger move (with acceleration), tap = left click, 2-finger tap = right click,
+    3-finger tap = middle click, 2-finger drag = scroll, tap-then-drag = drag.
+  - Keyboard: the phone's own keyboard via a hidden text box, diffed so autocorrect, swipe,
+    dictation and the iOS double-space period all come through correctly.
+  - Key bar: Esc, Tab, Win, sticky Ctrl/Alt/Shift, arrows, Enter, Backspace, Delete, Alt+Tab, volume, play/pause.
+  - Live round-trip time display, to compare against Moonlight.
+
+## Wire protocol (text frames)
+| Frame | Meaning |
+|---|---|
+| `a <pin>` | auth, server replies `ok` / `no` / `locked` |
+| `m dx dy` | relative mouse move |
+| `s v h` | scroll, wheel units (120 = one notch) |
+| `c l\|r\|m` | click |
+| `d l\|r\|m` / `u l\|r\|m` | button down / up |
+| `t <text>` | type text (Unicode; real keys when Ctrl/Alt/Win are held) |
+| `b n` | backspace n times |
+| `kd vk` / `ku vk` / `k vk` | key down / up / tap (hex VK code) |
+| `p <id>` | ping, echoed back |
+
+## Phase 1 (latency test)
+Touchpad + keyboard + key bar. Compare side by side with Moonlight's touchpad.
+
+## Later
+- Run elevated / as a service so UAC prompts and admin windows accept input.
+- WebRTC data channel (UDP-like) if WebSocket isn't snappy enough.
+- Tailnet HTTPS, home-screen icon, shortcut buttons, tablet layout, optional gamepad (ViGEm).

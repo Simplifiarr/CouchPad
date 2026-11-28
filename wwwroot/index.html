@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CouchPad">
+<meta name="theme-color" content="#0d0f14">
+<link rel="manifest" href="manifest.webmanifest">
+<title>CouchPad</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <span id="dot" class="dot"></span>
+    <span id="status">Connecting…</span>
+    <span id="rtt"></span>
+    <span class="spacer"></span>
+    <button id="kbBtn" class="hbtn" aria-label="Keyboard">⌨︎</button>
+    <button id="setBtn" class="hbtn" aria-label="Settings">⚙︎</button>
+  </header>
+
+  <div id="keys">
+    <button data-k="1B">Esc</button>
+    <button data-k="09">Tab</button>
+    <button data-mod="5B">Win</button>
+    <button data-mod="11">Ctrl</button>
+    <button data-mod="12">Alt</button>
+    <button data-mod="10">Shift</button>
+    <button data-k="25">←</button>
+    <button data-k="26">↑</button>
+    <button data-k="28">↓</button>
+    <button data-k="27">→</button>
+    <button data-k="0D">Enter</button>
+    <button data-k="08">⌫</button>
+    <button data-k="2E">Del</button>
+    <button data-combo="12,09">Alt+Tab</button>
+    <button data-k="24">Home</button>
+    <button data-k="23">End</button>
+    <button data-k="21">PgUp</button>
+    <button data-k="22">PgDn</button>
+    <button data-k="AE">Vol−</button>
+    <button data-k="AF">Vol+</button>
+    <button data-k="AD">Mute</button>
+    <button data-k="B3">⏯</button>
+    <button data-k="7A">F11</button>
+  </div>
+
+  <div id="pad">
+    <div id="padHint">1 finger: move · tap: click<br>2 fingers: scroll · 2-finger tap: right click<br>tap then drag, or hold then drag: drag</div>
+  </div>
+
+  <div id="buttons">
+    <button id="lb">Left</button>
+    <button id="mb">Mid</button>
+    <button id="rb">Right</button>
+  </div>
+</div>
+
+<textarea id="kb" autocomplete="off" autocapitalize="off" spellcheck="false" aria-hidden="true"></textarea>
+
+<div id="pinDlg" class="dlg hidden">
+  <div class="card">
+    <h2>Pair with your PC</h2>
+    <p>Enter the 6-digit PIN shown in the CouchPad window.</p>
+    <input id="pinIn" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code">
+    <p id="pinErr" class="err"></p>
+    <button id="pinOk" class="primary">Pair</button>
+  </div>
+</div>
+
+<div id="setDlg" class="dlg hidden">
+  <div class="card">
+    <h2>Settings</h2>
+    <label>Pointer speed <output id="sensOut"></output>
+      <input id="sens" type="range" min="0.5" max="6" step="0.1"></label>
+    <label>Acceleration <output id="accelOut"></output>
+      <input id="accel" type="range" min="0" max="2" step="0.05"></label>
+    <label>Scroll speed <output id="scrollOut"></output>
+      <input id="scroll" type="range" min="0.5" max="10" step="0.5"></label>
+    <label class="row"><input id="invert" type="checkbox"> Natural scrolling (like iPhone)</label>
+    <label class="row"><input id="autocap" type="checkbox"> Auto-capitalize keyboard</label>
+    <div class="actions">
+      <button id="unpair">Forget PIN</button>
+      <button id="setClose" class="primary">Done</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
