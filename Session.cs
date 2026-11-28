@@ -1,0 +1,119 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Net;
+using System.Net.WebSockets;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace CouchPad;
+
+/// <summary>One connected phone or tablet. Parses text frames and turns them into input.</summary>
+sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
+    ConcurrentDictionary<IPAddress, (int count, DateTime until)> failures)
+{
+    const int MaxFailures = 5;
+    static readonly TimeSpan Lockout = TimeSpan.FromSeconds(60);
+
+    bool authed;
+    readonly HashSet<char> heldButtons = [];
+    readonly HashSet<ushort> heldKeys = [];
+
+    public async Task RunAsync(CancellationToken ct)
+    {
+        var buffer = new byte[8192];
+        var message = new MemoryStream();
+        try
+        {
+            while (ws.State == WebSocketState.Open)
+            {
+                var result = await ws.ReceiveAsync(buffer, ct);
+                if (result.MessageType == WebSocketMessageType.Close) break;
+                message.Write(buffer, 0, result.Count);
+                if (!result.EndOfMessage) continue;
+                if (message.Length > 64 * 1024) break;
+
+                var text = Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                message.SetLength(0);
+                await HandleAsync(text, ct);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (WebSocketException) { }
+        finally
+        {
+            // Never leave a key or mouse button stuck down when a phone drops off.
+            foreach (var b in heldButtons) Input.Button(b, up: true);
+            foreach (var k in heldKeys) Input.KeyEvent(k, up: true);
+            if (authed) Log.Write($"Disconnected: {ip}");
+        }
+    }
+
+    Task SendAsync(string s, CancellationToken ct) =>
+        ws.SendAsync(Encoding.UTF8.GetBytes(s), WebSocketMessageType.Text, true, ct);
+
+    static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
+
+    static ushort Vk(string s) => ushort.Parse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+
+    async Task HandleAsync(string msg, CancellationToken ct)
+    {
+        int space = msg.IndexOf(' ');
+        string cmd = space < 0 ? msg : msg[..space];
+        string rest = space < 0 ? "" : msg[(space + 1)..];
+
+        if (!authed)
+        {
+            if (cmd != "a") { await SendAsync("auth", ct); return; }
+            await SendAsync(TryAuth(rest), ct);
+            return;
+        }
+
+        try
+        {
+            string[] p = rest.Split(' ');
+            switch (cmd)
+            {
+                case "m": Input.Move(Int(p[0]), Int(p[1])); break;
+                case "s": Input.Scroll(Int(p[0]), Int(p[1])); break;
+                case "c": Input.Click(rest[0]); break;
+                case "d": heldButtons.Add(rest[0]); Input.Button(rest[0], up: false); break;
+                case "u": heldButtons.Remove(rest[0]); Input.Button(rest[0], up: true); break;
+                case "t":
+                    bool shortcut = heldKeys.Contains(Input.VK_CONTROL) || heldKeys.Contains(Input.VK_MENU)
+                                    || heldKeys.Contains(Input.VK_LWIN);
+                    Input.Type(rest, shortcut);
+                    break;
+                case "b": Input.KeyTap(Input.VK_BACK, Math.Clamp(Int(p[0]), 0, 500)); break;
+                case "kd": { var vk = Vk(p[0]); heldKeys.Add(vk); Input.KeyEvent(vk, up: false); break; }
+                case "ku": { var vk = Vk(p[0]); heldKeys.Remove(vk); Input.KeyEvent(vk, up: true); break; }
+                case "k": Input.KeyTap(Vk(p[0])); break;
+                case "p": await SendAsync(msg, ct); break;
+            }
+        }
+        catch (Exception e) when (e is FormatException or IndexOutOfRangeException or OverflowException)
+        {
+            // Ignore malformed frames.
+        }
+    }
+
+    string TryAuth(string attempt)
+    {
+        var now = DateTime.UtcNow;
+        if (failures.TryGetValue(ip, out var f) && f.count >= MaxFailures && f.until > now) return "locked";
+
+        bool ok = CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(attempt.Trim()), Encoding.UTF8.GetBytes(settings.Pin));
+        if (ok)
+        {
+            failures.TryRemove(ip, out _);
+            authed = true;
+            Log.Write($"Connected: {ip}");
+            return "ok";
+        }
+
+        int count = (f.until > now ? f.count : 0) + 1;
+        failures[ip] = (count, now + Lockout);
+        Log.Write($"Wrong PIN from {ip} ({count}/{MaxFailures})");
+        return count >= MaxFailures ? "locked" : "no";
+    }
+}
