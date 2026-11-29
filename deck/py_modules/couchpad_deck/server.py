@@ -18,7 +18,7 @@ from .inject import Gamepad, Input
 from .system import Desktop
 from .tls import RENEW_EVERY, RETRY_EVERY, Tls
 
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 WS_GUID = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 MAX_MESSAGE = 64 * 1024
 MAX_FAILURES, LOCKOUT = 5, 60.0

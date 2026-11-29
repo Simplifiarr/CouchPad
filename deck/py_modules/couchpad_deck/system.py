@@ -186,7 +186,12 @@ class Desktop:
             rc, _ = await self.run("qdbus", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown.logout")
             if rc == 0:
                 return
-        await self.run("steamos-session-select", session, timeout=10)
+        # steamosctl opens the Deck's chosen desktop (Wayland on current SteamOS), like Steam's own menu.
+        # "steamos-session-select plasma" always forces X11, which can hang on a blank screen.
+        verb = "switch-to-desktop-mode" if session == "plasma" else "switch-to-game-mode"
+        rc, _ = await self.run("steamosctl", verb, timeout=10)
+        if rc != 0:   # older SteamOS without steamosctl
+            await self.run("steamos-session-select", session, timeout=10)
 
 
 def _read_small(path, limit=3_000_000):
