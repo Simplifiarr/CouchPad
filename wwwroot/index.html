@@ -23,6 +23,7 @@
     <span class="spacer"></span>
     <button id="scBtn" class="hbtn" aria-label="Shortcuts">★</button>
     <button id="kbBtn" class="hbtn" aria-label="Keyboard">⌨︎</button>
+    <button id="txtBtn" class="hbtn" aria-label="Send text and clipboard">📋</button>
     <button id="setBtn" class="hbtn" aria-label="Settings">⚙︎</button>
   </header>
 
@@ -74,6 +75,30 @@
     <input id="pinIn" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code">
     <p id="pinErr" class="err"></p>
     <button id="pinOk" class="primary">Pair</button>
+  </div>
+</div>
+
+<div id="txtDlg" class="dlg hidden">
+  <div class="card wide">
+    <h2>Send text</h2>
+    <textarea id="txt" rows="4" placeholder="Type or paste here, then send it to the PC"></textarea>
+    <div class="actions">
+      <button id="txtPaste" class="primary">Paste</button>
+      <button id="txtType">Type</button>
+      <button id="txtCopy">Copy to PC</button>
+    </div>
+    <p class="hint">Paste drops it in instantly, anywhere Ctrl+V works. Type presses the keys one by one, for
+      places that block pasting. Copy to PC only puts it on the PC clipboard.</p>
+
+    <h2 class="sub">PC clipboard</h2>
+    <div id="pcClip" class="clipbox">Nothing yet. Copy something on the PC.</div>
+    <div class="actions">
+      <button id="clipToPhone" class="primary">Copy to phone</button>
+      <button id="clipToBox">Put in box</button>
+      <button id="clipRefresh">Refresh</button>
+    </div>
+    <p id="clipMsg" class="hint"></p>
+    <div class="actions"><button id="txtClose">Done</button></div>
   </div>
 </div>
 

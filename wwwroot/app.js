@@ -63,6 +63,8 @@ function onMessage(m) {
     showPin('Too many tries. Wait a minute.');
   } else if (m === 'auth') {
     showPin('');
+  } else if (m.startsWith('cb ')) {
+    showPcClip(m.slice(3));
   } else if (m.startsWith('sc ')) {
     renderShortcuts(JSON.parse(m.slice(3)));
   } else if (m.startsWith('p ')) {
@@ -346,6 +348,60 @@ if (window.visualViewport) {
   visualViewport.addEventListener('resize', fitViewport);
   visualViewport.addEventListener('scroll', fitViewport);
 }
+
+// ---------- send text / clipboard ----------
+let pcClip = '';
+function showPcClip(text) {
+  if (!text) return;
+  const fresh = text !== pcClip;
+  pcClip = text;
+  const box = $('pcClip');
+  box.textContent = text;
+  box.classList.add('has');
+  if (fresh && $('txtDlg').classList.contains('hidden')) $('txtBtn').classList.add('new');
+}
+function clipMsg(s) { $('clipMsg').textContent = s; if (s) setTimeout(() => { if ($('clipMsg').textContent === s) $('clipMsg').textContent = ''; }, 2500); }
+
+// iPhone only allows the clipboard API on https pages; on plain http fall back to the old copy command.
+async function copyToPhone(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+  } catch { /* fall through */ }
+  const t = document.createElement('textarea');
+  t.value = text; t.setAttribute('readonly', '');
+  t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(t);
+  t.select(); t.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { }
+  t.remove();
+  return ok;
+}
+
+function sendBox(cmd, done) {
+  const text = $('txt').value;
+  if (!text) { clipMsg('Type or paste something first.'); return; }
+  send(cmd + ' ' + text);
+  releaseSticky();
+  clipMsg(done);
+  if (cmd !== 'cs') { $('txt').value = ''; $('txtDlg').classList.add('hidden'); }
+}
+$('txtBtn').addEventListener('click', () => {
+  kb.blur();
+  $('txtBtn').classList.remove('new');
+  $('txtDlg').classList.remove('hidden');
+  send('cg');
+});
+$('txtClose').addEventListener('click', () => $('txtDlg').classList.add('hidden'));
+$('txtPaste').addEventListener('click', () => sendBox('cp', 'Pasted on the PC.'));
+$('txtType').addEventListener('click', () => sendBox('t', 'Typed on the PC.'));
+$('txtCopy').addEventListener('click', () => sendBox('cs', 'On the PC clipboard. Press Ctrl+V there to paste.'));
+$('clipRefresh').addEventListener('click', () => { send('cg'); clipMsg('Refreshed.'); });
+$('clipToBox').addEventListener('click', () => { if (pcClip) $('txt').value = pcClip; });
+$('clipToPhone').addEventListener('click', async () => {
+  if (!pcClip) { clipMsg('Nothing on the PC clipboard yet.'); return; }
+  clipMsg(await copyToPhone(pcClip) ? 'Copied to this phone.' : 'Couldn\'t copy. Long-press the text above and copy it.');
+});
 
 // ---------- settings dialog ----------
 function bindRange(id, key, fmt) {

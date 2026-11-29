@@ -31,6 +31,8 @@ sealed class Tray : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quit CouchPad", null, (_, _) => ExitThread());
 
+        Clip.Init();   // the menu above installed the UI thread's context the clipboard needs
+
         icon = new NotifyIcon
         {
             Icon = Program.AppIcon(SystemInformation.SmallIconSize),

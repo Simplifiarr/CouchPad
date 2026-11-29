@@ -8,7 +8,10 @@ namespace CouchPad;
 
 static class Program
 {
-    public const int Port = 7171;
+    public const int DefaultPort = 7171;
+
+    /// <summary>The port in use. <c>--port N</c> runs a second copy for testing next to the installed one.</summary>
+    public static int Port { get; private set; } = DefaultPort;
 
     /// <summary>The app icon at a given size, drawn from the embedded multi-size .ico so it stays sharp.</summary>
     public static Icon AppIcon(Size size)
@@ -24,8 +27,10 @@ static class Program
     {
         // --autostart: started by the logon task, so stay quiet (no "running" popup).
         bool quiet = args.Contains("--autostart");
+        int pi = Array.IndexOf(args, "--port");
+        if (pi >= 0 && pi + 1 < args.Length && int.TryParse(args[pi + 1], out int port) && port is > 0 and < 65536) Port = port;
 
-        using var single = new Mutex(true, @"Global\CouchPad", out bool first);
+        using var single = new Mutex(true, Port == DefaultPort ? @"Global\CouchPad" : $@"Global\CouchPad-{Port}", out bool first);
         if (!first)
         {
             MessageBox.Show("CouchPad is already running. Look for its icon in the system tray.",

@@ -48,6 +48,7 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
             foreach (var b in heldButtons) Input.Button(b, up: true);
             foreach (var k in heldKeys) Input.KeyEvent(k, up: true);
             settings.ShortcutsChanged -= OnShortcutsChanged;
+            Clip.Changed -= OnClipboardChanged;
             if (authed) Log.Write($"Disconnected: {ip}");
         }
     }
@@ -72,6 +73,13 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
         catch { /* phone went away; the receive loop cleans up */ }
     }
 
+    // Text copied on the PC is offered to the phone straight away.
+    async void OnClipboardChanged(string text)
+    {
+        try { if (ws.State == WebSocketState.Open) await SendAsync("cb " + text, CancellationToken.None); }
+        catch { }
+    }
+
     static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
     static ushort Vk(string s) => ushort.Parse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
@@ -91,6 +99,7 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
                 settings.ReloadShortcuts();
                 await SendShortcutsAsync(ct);
                 settings.ShortcutsChanged += OnShortcutsChanged;
+                Clip.Changed += OnClipboardChanged;
             }
             return;
         }
@@ -115,12 +124,19 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
                 case "ku": { var vk = Vk(p[0]); heldKeys.Remove(vk); Input.KeyEvent(vk, up: true); break; }
                 case "k": Input.KeyTap(Vk(p[0])); break;
                 case "x": RunShortcut(Int(p[0])); break;
+                case "cs": Clip.SetText(rest); break;                       // phone -> PC clipboard
+                case "cp": if (Clip.SetText(rest)) Input.Combo([Input.VK_CONTROL, 'V']); break;   // paste it
+                case "cg": await SendAsync("cb " + Clip.GetText(), ct); break;  // phone asks for the PC clipboard
                 case "p": await SendAsync(msg, ct); break;
             }
         }
         catch (Exception e) when (e is FormatException or IndexOutOfRangeException or OverflowException)
         {
             // Ignore malformed frames.
+        }
+        catch (Exception e) when (e is not OperationCanceledException and not WebSocketException)
+        {
+            Log.Write($"\"{cmd}\" failed: {e.Message}");   // one bad command must not drop the phone
         }
     }
 

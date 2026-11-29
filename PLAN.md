@@ -35,11 +35,14 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 | `b n` | backspace n times |
 | `kd vk` / `ku vk` / `k vk` | key down / up / tap (hex VK code) |
 | `x i` | run shortcut number i (defined only on the PC) |
+| `cs <text>` / `cp <text>` | set the PC clipboard / set it and press Ctrl+V |
+| `cg` | ask for the PC clipboard; server replies `cb <text>` (also sent unasked when the PC copies text) |
 | `p <id>` | ping, echoed back |
 
 ## Done
 - 1.0 touchpad, phone keyboard, key bar, PIN. 1.1 tray app + autostart installer (admin windows).
-- 1.2 icon, QR pairing. 1.3 shortcuts row, tablet/landscape layout.
+- 1.2 icon, QR pairing. 1.3 shortcuts row, tablet/landscape layout. 1.4 shortcut editor window.
+- 1.5 send-text box (paste / type / copy) and two-way clipboard.
 
 ## Later
 - UAC consent screen (secure desktop) would need a SYSTEM service like Sunshine's.

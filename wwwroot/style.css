@@ -30,7 +30,9 @@ header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; backgr
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--wait); }
 .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
 #status { font-weight: 600; }
-#rtt { color: var(--dim); font-variant-numeric: tabular-nums; }
+#rtt { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 14px; }
+/* Narrow phones: the dot says connected or not, so drop the word to make room for the buttons. */
+@media (max-width: 480px) { #status { display: none; } header { gap: 6px; padding: 8px; } }
 .spacer { flex: 1; }
 
 button {
@@ -38,7 +40,7 @@ button {
   border: 0; border-radius: 10px; padding: 10px 14px; touch-action: manipulation;
 }
 button:active, button.pressed { filter: brightness(1.4); }
-.hbtn { font-size: 20px; padding: 6px 12px; }
+.hbtn { font-size: 20px; padding: 6px 10px; }
 .hbtn.on { background: var(--key-on); }
 
 #keys {
@@ -93,6 +95,21 @@ button:active, button.pressed { filter: brightness(1.4); }
 .primary { background: var(--key-on); width: 100%; }
 .actions { display: flex; gap: 8px; margin-top: 16px; }
 .actions button { flex: 1; }
+.card.wide { width: min(94vw, 560px); max-height: 92dvh; overflow-y: auto; }
+.card h2.sub { margin-top: 22px; font-size: 17px; }
+.card .hint { font-size: 13px; margin: 10px 0 0; }
+#txt {
+  width: 100%; font-family: inherit; font-size: 16px; line-height: 1.35; padding: 10px; resize: vertical;
+  background: var(--bg); color: var(--text); border: 1px solid var(--key); border-radius: 10px;
+  -webkit-user-select: text; user-select: text;
+}
+.clipbox {
+  background: var(--bg); border: 1px solid var(--key); border-radius: 10px; padding: 10px;
+  max-height: 140px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; font-size: 15px;
+  color: var(--dim);
+}
+.clipbox.has { color: var(--text); }
+.hbtn.new { box-shadow: inset 0 -3px 0 var(--key-on); }
 
 /* ---------- tablets and wide screens ---------- */
 /* Wide enough: keys wrap into rows instead of scrolling sideways, and get bigger. */
