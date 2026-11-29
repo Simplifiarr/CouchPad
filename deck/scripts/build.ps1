@@ -9,7 +9,12 @@ $root = Split-Path $deck -Parent
 
 Push-Location $deck
 try {
-    if (-not (Test-Path node_modules)) { pnpm install --frozen-lockfile }
+    # Reinstall if packages are missing or unreadable (e.g. installed by another Windows session).
+    if (-not (Test-Path node_modules\rollup\dist\bin\rollup) -or -not (Test-Path node_modules\@decky\rollup)) {
+        Remove-Item node_modules -Recurse -Force -ErrorAction SilentlyContinue
+        pnpm install --frozen-lockfile
+        if ($LASTEXITCODE) { throw "Installing build packages failed" }
+    }
     pnpm build
     if ($LASTEXITCODE) { throw "Frontend build failed" }
 } finally { Pop-Location }
