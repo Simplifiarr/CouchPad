@@ -27,6 +27,8 @@ sealed class Tray : ApplicationContext
         menu.Items.Add("Pair a phone or tablet…", null, (_, _) => ShowPairing());
         menu.Items.Add("New PIN…", null, (_, _) => PairingForm.AskNewPin(null, settings));
         menu.Items.Add("Edit shortcuts…", null, (_, _) => EditSettings());
+        menu.Items.Add(Program.HttpsOn ? "HTTPS (Tailscale): on. Turn off…" : "Set up HTTPS (Tailscale)…", null,
+            (_, _) => ToggleHttps());
         menu.Items.Add("Open log", null, (_, _) => OpenLog());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quit CouchPad", null, (_, _) => ExitThread());
@@ -69,6 +71,45 @@ sealed class Tray : ApplicationContext
         shortcuts = new ShortcutListForm(settings);
         shortcuts.Show();
         shortcuts.Activate();
+    }
+
+    bool httpsBusy;
+
+    async void ToggleHttps()
+    {
+        if (httpsBusy) return;
+        if (Program.HttpsOn)
+        {
+            if (MessageBox.Show("Turn off HTTPS? Phones will need the plain http address again. CouchPad restarts.",
+                    "CouchPad", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            settings.SetHttps(false);
+            Program.Restart();
+            return;
+        }
+
+        if (MessageBox.Show(
+                "CouchPad can also run at a secure https address on your Tailscale network, using a free certificate " +
+                "from Tailscale. Phones then trust it with no warnings, the clipboard works directly, and the " +
+                "home-screen app behaves like a real app.\n\nThe phone needs Tailscale turned on to use that address. " +
+                "The plain http address keeps working too.\n\nSet it up now?",
+                "CouchPad", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+
+        httpsBusy = true;
+        icon.Text = "CouchPad: getting a certificate…";
+        string? error;
+        try { error = await Task.Run(Tls.Fetch); }
+        finally { httpsBusy = false; icon.Text = "CouchPad"; }
+
+        if (error is not null)
+        {
+            MessageBox.Show(error, "CouchPad", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        settings.SetHttps(true);
+        MessageBox.Show($"HTTPS is ready at https://{Tls.HostName}:{Program.HttpsPort}\n\nCouchPad restarts now. " +
+            "Then scan the new QR code from the tray: the phone sees the https address as a new site, so it pairs once more.",
+            "CouchPad", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        Program.Restart();
     }
 
     static void OpenLog()

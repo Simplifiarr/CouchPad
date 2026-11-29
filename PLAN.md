@@ -47,8 +47,9 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 - 1.2 icon, QR pairing. 1.3 shortcuts row, tablet/landscape layout. 1.4 shortcut editor window.
 - 1.5 send-text box (paste / type / copy) and two-way clipboard.
 - 1.6 remote mode: now playing with album art, transport, seek, real PC volume slider.
+- 1.7 optional HTTPS on port 7172 with a Tailscale certificate (tray: Set up HTTPS), renewed automatically.
 
 ## Later
 - UAC consent screen (secure desktop) would need a SYSTEM service like Sunshine's.
 - WebRTC data channel (UDP-like) if WebSocket isn't snappy enough.
-- Optional gamepad mode (ViGEm), HTTPS.
+- Optional gamepad mode (ViGEm).

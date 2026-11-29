@@ -9,7 +9,7 @@ sealed class PairingForm : Form
     readonly PictureBox qr;
     readonly ComboBox address;
     readonly Label pin;
-    readonly List<(string Ip, string Adapter)> addresses = Program.Addresses();
+    readonly List<(string Url, string Label)> addresses = Program.PageUrls();
 
     public PairingForm(Settings settings)
     {
@@ -43,7 +43,7 @@ sealed class PairingForm : Form
         layout.Controls.Add(new Label { Text = "Or open this address and type the PIN:", AutoSize = true, ForeColor = Color.DimGray });
 
         address = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 340, Margin = new Padding(0, 4, 0, 8) };
-        foreach (var (ip, adapter) in addresses) address.Items.Add($"http://{ip}:{Program.Port}   ({adapter})");
+        foreach (var (url, label) in addresses) address.Items.Add($"{url}   ({label})");
         address.SelectedIndex = 0;
         address.SelectedIndexChanged += (_, _) => Refresh_();
         layout.Controls.Add(address);
@@ -70,9 +70,9 @@ sealed class PairingForm : Form
 
     void Refresh_()
     {
-        var (ip, _) = addresses[Math.Max(0, address.SelectedIndex)];
+        var (baseUrl, _) = addresses[Math.Max(0, address.SelectedIndex)];
         // The PIN rides in the #fragment, which browsers never send to the server or put in its logs.
-        var url = $"http://{ip}:{Program.Port}/#pin={settings.Pin}";
+        var url = $"{baseUrl}/#pin={settings.Pin}";
         using var data = QRCodeGenerator.GenerateQrCode(url, QRCodeGenerator.ECCLevel.M);
         var png = new PngByteQRCode(data).GetGraphic(20);
         var old = qr.Image;

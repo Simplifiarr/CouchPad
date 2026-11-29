@@ -11,6 +11,16 @@ sealed class Settings
     /// <summary>One-tap buttons on the phone. Edit settings.json to change them; phones pick up changes when they reconnect.</summary>
     public List<Shortcut>? Shortcuts { get; set; }
 
+    /// <summary>Also serve the page over HTTPS with a Tailscale certificate (port 7172).</summary>
+    public bool Https { get; set; }
+
+    public void SetHttps(bool on)
+    {
+        ReloadShortcuts();
+        Https = on;
+        Save();
+    }
+
     /// <summary>Raised after <see cref="NewPin"/> saves a new PIN.</summary>
     public event Action? PinChanged;
 

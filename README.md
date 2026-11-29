@@ -50,6 +50,16 @@ your phone, such as `http://192.168.1.20:7171`. The tray menu can also make a ne
 On the phone, open the address, enter the PIN once, and optionally use **Share → Add to Home Screen**
 for a full-screen app.
 
+## HTTPS with Tailscale (optional)
+If the PC and phone are on [Tailscale](https://tailscale.com) and your tailnet has **HTTPS Certificates**
+turned on (admin console → DNS), choose **Set up HTTPS (Tailscale)…** in the tray menu. CouchPad gets a
+free certificate from Tailscale, restarts, and also serves the page at
+`https://your-pc.your-tailnet.ts.net:7172`. Scan the new QR code to pair over it.
+
+Over HTTPS the phone trusts the page with no warnings, the clipboard buttons work directly, and it
+works from anywhere your phone has Tailscale on. The certificate renews by itself. The plain http
+address keeps working.
+
 ## Shortcuts
 Tray menu → **Edit shortcuts…** opens a window where you can add, edit, remove and reorder the
 phone's ★ buttons. Each one can:
@@ -74,7 +84,7 @@ Settings and the log live in `%APPDATA%\CouchPad`. Delete `settings.json` there 
 ## Security notes
 - CouchPad can type and click anything on your PC. Only run it on networks you trust, and never
   forward port 7171 to the internet. Use a VPN such as Tailscale for remote access.
-- Traffic is plain HTTP on the local network. Over Tailscale it is encrypted by the VPN.
+- Traffic is plain HTTP on the local network unless you turn on HTTPS (above). Over Tailscale it is encrypted by the VPN either way.
 - Windows doesn't let normal programs type into admin windows; the installer runs CouchPad with admin rights
   to cover that. The UAC consent screen itself still can't be controlled.
 

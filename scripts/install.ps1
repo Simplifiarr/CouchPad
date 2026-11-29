@@ -6,7 +6,7 @@
 .DESCRIPTION
   - Builds CouchPad and copies it to Program Files (only admins can change files there, which
     matters because it runs with admin rights).
-  - Adds a Windows Firewall rule for port 7171 on Private networks.
+  - Adds a Windows Firewall rule for ports 7171 (http) and 7172 (optional Tailscale HTTPS) on Private networks.
   - Registers a "CouchPad" scheduled task that starts it at logon with highest privileges, so it can
     control admin windows without a UAC prompt each time.
   Re-run this script any time to update to the latest code.
@@ -47,7 +47,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 Write-Host 'Setting up the firewall rule...'
 Get-NetFirewallRule -DisplayName 'CouchPad' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 $profiles = if ($AllowPublicNetworks) { 'Private,Public' } else { 'Private' }
-New-NetFirewallRule -DisplayName 'CouchPad' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 7171 `
+New-NetFirewallRule -DisplayName 'CouchPad' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 7171,7172 `
     -Program $Exe -Profile $profiles -Description 'CouchPad phone touchpad and keyboard' | Out-Null
 
 Write-Host 'Registering the logon task...'

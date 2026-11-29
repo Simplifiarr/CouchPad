@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -20,6 +21,29 @@ static class Program
         return s is null ? SystemIcons.Application : new Icon(s, size);
     }
 
+    /// <summary>HTTPS (Tailscale certificate) listens on the next port up: 7172.</summary>
+    public static int HttpsPort => Port + 1;
+
+    static Settings? current;
+    public static bool HttpsOn => current?.Https == true && Tls.Current is not null;
+
+    /// <summary>Addresses to open on the phone, best first: Tailscale HTTPS if it's on, then plain http.</summary>
+    public static List<(string Url, string Label)> PageUrls()
+    {
+        var list = new List<(string, string)>();
+        if (HttpsOn && Tls.HostName is { } host) list.Add(($"https://{host}:{HttpsPort}", "Tailscale, HTTPS"));
+        foreach (var (ip, adapter) in Addresses()) list.Add(($"http://{ip}:{Port}", adapter));
+        return list;
+    }
+
+    /// <summary>Starts a fresh copy (same rights) and closes this one, e.g. after turning HTTPS on.</summary>
+    public static void Restart()
+    {
+        var args = $"--autostart --restart{(Port == DefaultPort ? "" : $" --port {Port}")}";
+        Process.Start(new ProcessStartInfo(Environment.ProcessPath!, args) { UseShellExecute = false });
+        Application.Exit();
+    }
+
     public static string Version => typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "?";
 
     [STAThread]
@@ -31,6 +55,12 @@ static class Program
         if (pi >= 0 && pi + 1 < args.Length && int.TryParse(args[pi + 1], out int port) && port is > 0 and < 65536) Port = port;
 
         using var single = new Mutex(true, Port == DefaultPort ? @"Global\CouchPad" : $@"Global\CouchPad-{Port}", out bool first);
+        // After Restart() the old copy may still be closing; give it a few seconds.
+        if (!first && args.Contains("--restart"))
+        {
+            try { first = single.WaitOne(TimeSpan.FromSeconds(10)); }
+            catch (AbandonedMutexException) { first = true; }
+        }
         if (!first)
         {
             MessageBox.Show("CouchPad is already running. Look for its icon in the system tray.",
@@ -42,7 +72,8 @@ static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
 
-        var settings = Settings.Load();
+        var settings = current = Settings.Load();
+        if (settings.Https) Tls.Load();
         var app = BuildWebApp(args, settings);
 
         try
@@ -56,7 +87,13 @@ static class Program
             return;
         }
 
-        Log.Write($"CouchPad {Version} started on port {Port} (admin: {Tray.IsAdmin})");
+        Log.Write($"CouchPad {Version} started on port {Port}{(settings.Https ? $" and {HttpsPort} (HTTPS)" : "")} (admin: {Tray.IsAdmin})");
+
+        // Tailscale certificates last 90 days: check now and once a day, renew with 30 days to spare.
+        using var renew = settings.Https
+            ? new System.Threading.Timer(_ => Tls.RenewIfDue(), null, TimeSpan.FromSeconds(5), TimeSpan.FromDays(1))
+            : null;
+
         Application.Run(new Tray(settings, showStartBalloon: !quiet));
 
         app.StopAsync().GetAwaiter().GetResult();
@@ -71,7 +108,12 @@ static class Program
             ContentRootPath = AppContext.BaseDirectory,
             WebRootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot"),
         });
-        builder.WebHost.UseUrls($"http://0.0.0.0:{Port}");
+        builder.WebHost.ConfigureKestrel(k =>
+        {
+            k.ListenAnyIP(Port);
+            if (settings.Https)
+                k.ListenAnyIP(HttpsPort, l => l.UseHttps(h => h.ServerCertificateSelector = (_, _) => Tls.Current));
+        });
         builder.Logging.ClearProviders();
 
         var app = builder.Build();
