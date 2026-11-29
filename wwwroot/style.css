@@ -32,8 +32,15 @@ header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; backgr
 #status { font-weight: 600; }
 #rtt { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 14px; }
 /* Narrow phones: the dot says connected or not, so drop the word to make room for the buttons. */
-@media (max-width: 480px) { #status { display: none; } header { gap: 6px; padding: 8px; } }
+@media (max-width: 480px) { #status { display: none; } header { gap: 4px; padding: 8px 6px; } .hbtn { padding: 6px 8px; } }
+@media (max-width: 400px) { #rtt { display: none; } }
 .spacer { flex: 1; }
+#toast {
+  position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 50; pointer-events: none;
+  background: var(--panel); border-radius: 10px; padding: 8px 14px; box-shadow: 0 4px 16px #0008;
+  opacity: 0; transition: opacity .2s;
+}
+#toast.show { opacity: 1; }
 
 button {
   font: inherit; color: var(--text); background: var(--key);

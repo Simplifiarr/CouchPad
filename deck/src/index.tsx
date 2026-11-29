@@ -10,6 +10,7 @@ interface Status {
   pin: string;
   ips: string[];
   urls: string[];
+  https: string | null;
   phones: number;
   mode: string;
   error: string | null;
@@ -94,7 +95,8 @@ function Content() {
       <PanelSection>
         <PanelSectionRow>
           <div style={{ fontSize: 12, opacity: 0.6 }}>
-            CouchPad {st.version}. Works in Game Mode and Desktop Mode. Your phone and Deck must be on the same Wi-Fi.
+            CouchPad {st.version}. Works in Game Mode and Desktop Mode. Your phone and Deck must be on the same Wi-Fi
+            {st.https ? ", or the QR code's https address needs Tailscale on the phone (it makes 📥 paste in one tap)." : "."}
           </div>
         </PanelSectionRow>
       </PanelSection>

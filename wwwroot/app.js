@@ -90,6 +90,8 @@ function onMessage(m) {
       ? 'Needs the ViGEmBus driver on the PC (see README)' : `Controller couldn't be added. See the ${dev} log.`;
   } else if (m.startsWith('cb ')) {
     showPcClip(m.slice(3));
+  } else if (m.startsWith('https ')) {
+    httpsUrl = m.slice(6);
   } else if (m.startsWith('dev ')) {
     setDev(m.slice(4));
   } else if (m.startsWith('sc ')) {
@@ -573,6 +575,35 @@ $('txtClose').addEventListener('click', () => $('txtDlg').classList.add('hidden'
 $('txtPaste').addEventListener('click', () => sendBox('cp', `Pasted on the ${dev}.`));
 $('txtType').addEventListener('click', () => sendBox('t', `Typed on the ${dev}.`));
 $('txtCopy').addEventListener('click', () => sendBox('cs', `On the ${dev} clipboard. Press Ctrl+V there to paste.`));
+// One tap: paste whatever is on this phone's clipboard. Phones only allow reading it on https pages,
+// so on plain http hop to the server's https address (keeping the pairing) when it has one.
+let httpsUrl = '';
+let noteTimer = 0;
+function note(s) {
+  const t = $('toast');
+  t.textContent = s;
+  t.classList.add('show');
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+$('pasteBtn').addEventListener('click', async () => {
+  if (navigator.clipboard && navigator.clipboard.readText && window.isSecureContext) {
+    let text = '';
+    try { text = await navigator.clipboard.readText(); } catch { note('Clipboard not allowed'); return; }
+    if (!text) { note('Phone clipboard is empty'); return; }
+    send('cp ' + text);
+    releaseSticky();
+    note(`Pasted on the ${dev}`);
+    return;
+  }
+  if (httpsUrl) {
+    const pin = localStorage.getItem('cp.pin');
+    location.href = httpsUrl + (pin ? '#pin=' + pin : '');
+    return;
+  }
+  $('txtBtn').click();
+  clipMsg('One-tap paste needs HTTPS. Paste into the box instead.');
+});
 $('clipRefresh').addEventListener('click', () => { send('cg'); clipMsg('Refreshed.'); });
 $('clipToBox').addEventListener('click', () => { if (pcClip) $('txt').value = pcClip; });
 $('clipToPhone').addEventListener('click', async () => {

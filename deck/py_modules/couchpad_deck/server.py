@@ -9,14 +9,16 @@ import json
 import os
 import secrets
 import socket
+import ssl
 import struct
 import time
 
 from . import keys
 from .inject import Gamepad, Input
 from .system import Desktop
+from .tls import RENEW_EVERY, Tls
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 WS_GUID = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 MAX_MESSAGE = 64 * 1024
 MAX_FAILURES, LOCKOUT = 5, 60.0
@@ -72,6 +74,7 @@ class Settings:
 class Server:
     def __init__(self, web_dir, settings_dir, log, port=7171, user=None):
         self.web_dir = os.path.realpath(web_dir)
+        self.settings_dir = settings_dir
         self.settings = Settings(settings_dir)
         self.log = log
         self.port = port
@@ -84,6 +87,16 @@ class Server:
         self.clip = None
         self.tasks = []
         self.error = None
+        self.tls = Tls(self.settings_dir, log)
+        self.https_srv = None
+
+    @property
+    def https_port(self):
+        return self.port + 1
+
+    @property
+    def https_url(self):
+        return f"https://{self.tls.host}:{self.https_port}/" if self.https_srv and self.tls.host else None
 
     # ---------- lifecycle ----------
     async def start(self):
@@ -99,7 +112,7 @@ class Server:
             self.input.close()
             return
         self.mode = self.desktop.mode()
-        self.tasks = [asyncio.create_task(self._watch())]
+        self.tasks = [asyncio.create_task(self._watch()), asyncio.create_task(self._https())]
         self.log.info(f"CouchPad {VERSION} listening on port {self.port} ({self.mode or 'unknown'} mode)")
 
     async def stop(self):
@@ -115,6 +128,9 @@ class Server:
             except asyncio.TimeoutError:
                 pass
             self.srv = None
+        if self.https_srv:
+            self.https_srv.close()
+            self.https_srv = None
         if self.input:
             self.input.close()
             self.input = None
@@ -126,14 +142,31 @@ class Server:
 
     def status(self):
         ips = local_ips()
+        urls = [f"http://{ip}:{self.port}/" for ip in ips]
+        if self.https_url:
+            urls.insert(0, self.https_url)   # best first: the QR code uses it
         return {"running": self.running, "port": self.port, "pin": self.settings.pin, "ips": ips,
-                "urls": [f"http://{ip}:{self.port}/" for ip in ips], "phones": sum(1 for s in self.sessions if s.authed),
+                "urls": urls, "https": self.https_url, "phones": sum(1 for s in self.sessions if s.authed),
                 "mode": self.mode, "error": self.error, "version": VERSION}
 
     def new_pin(self):
         self.settings.set("pin", Settings.new_pin_value())
         for s in list(self.sessions):   # paired phones must enter the new PIN
             s.close()
+
+    async def _https(self):
+        """Serves the page over HTTPS too when Tailscale can give the Deck a certificate; renews it daily."""
+        while True:
+            try:
+                if await asyncio.to_thread(self.tls.refresh) and not self.https_srv:
+                    self.https_srv = await asyncio.start_server(self._client, host="0.0.0.0", port=self.https_port,
+                                                                ssl=self.tls.context, reuse_address=True)
+                    self.log.info(f"HTTPS on {self.https_url}")
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                self.log.warning(f"HTTPS: {e}")
+            await asyncio.sleep(RENEW_EVERY)
 
     async def _watch(self):
         """Notices Game Mode <-> Desktop Mode switches and PC clipboard changes."""
@@ -192,7 +225,7 @@ class Server:
                 await self._respond(writer, 405, "text/plain", b"Method not allowed")
                 return
             await self._static(writer, path, head_only=method == "HEAD")
-        except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError, ConnectionError):
+        except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError, ConnectionError, ssl.SSLError):
             pass
         except Exception as e:
             self.log.warning(f"request from {ip}: {e}")
@@ -350,6 +383,9 @@ class Session:
             if result == "ok":
                 self.authed = True
                 await self.send("dev Steam Deck")
+                url = self.server.https_url
+                if url and self.writer.get_extra_info("sslcontext") is None:
+                    await self.send("https " + url)   # the phone can switch over for the clipboard button
                 await self.send_shortcuts()
             return
         try:

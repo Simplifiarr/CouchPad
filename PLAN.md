@@ -44,6 +44,7 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 | `g0` | unplug this phone's gamepad |
 | `p <id>` | ping, echoed back |
 | `dev <name>` | server → phone after `ok`: the device's name for the page's wording (Steam Deck sends `dev Steam Deck`; Windows sends nothing, so the page says "PC") |
+| `https <url>` | server → phone after `ok` on a plain http connection: the same page over HTTPS, where 📥 can read the phone clipboard |
 
 ## Done
 - 1.0 touchpad, phone keyboard, key bar, PIN. 1.1 tray app + autostart installer (admin windows).
@@ -58,6 +59,9 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 - 1.10 Steam Deck: Decky plugin (deck/), Python standard library only, uinput mouse/keyboard/Xbox 360 pad,
   runs in Game Mode and Desktop Mode. Deck-specific ★ buttons per mode, MPRIS remote, PipeWire volume,
   KDE clipboard. The page now uses the device's name (`dev`) instead of always saying "PC".
+- 1.11 One-tap paste (📥) of the phone's clipboard (needs HTTPS for navigator.clipboard.readText). The Deck
+  serves HTTPS on port+1 with a Tailscale certificate when it can get one, and tells http phones about it
+  with an `https <url>` frame so 📥 can hop over, keeping the pairing in the #fragment. Deck: Konsole button.
 
 ## Later
 - Android TV box version (Onn 4K, Android 9+ boxes).

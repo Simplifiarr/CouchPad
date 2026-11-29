@@ -10,7 +10,7 @@ same page as the Windows version.
   a US keyboard layout. In Desktop Mode, emoji and accented letters are pasted through the clipboard.
 - **★ buttons for the Deck:**
   - In Game Mode: Steam menu, Quick Access, switch to Desktop Mode, Sleep.
-  - In Desktop Mode: Screenshot, back to Game Mode, Sleep.
+  - In Desktop Mode: Konsole, Screenshot, back to Game Mode, Sleep.
   - The row updates by itself when you switch modes.
 - **Key bar volume buttons** work like the Deck's own volume buttons.
 - **Gamepad (🎮):** the phone becomes an extra Xbox 360 controller (player 2, 3...) for couch co-op.
@@ -18,6 +18,12 @@ same page as the Windows version.
 - **Remote (♫):** now playing from any media player (MPRIS), play/pause/skip/seek, and the Deck's volume.
 - **Clipboard (📋):** in Desktop Mode it works both ways. In Game Mode there's no clipboard, so **Paste**
   types the text instead.
+- **One-tap paste (📥):** pastes whatever is on your phone's clipboard straight onto the Deck. Phones only
+  let a page read the clipboard over HTTPS, so this needs [Tailscale](https://tailscale.com) on the Deck
+  and the phone, with **HTTPS Certificates** turned on for your tailnet (admin console → DNS). CouchPad
+  then gets a free certificate by itself and serves `https://your-deck.your-tailnet.ts.net:7172`, and
+  the QR code uses that address. On the plain http page, 📥 hops over to it first. iPhones show a small
+  **Paste** bubble the first time; tap it.
 
 ## Install
 1. Install [Decky Loader](https://decky.xyz) if you haven't.
