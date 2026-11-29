@@ -14,6 +14,9 @@ and you just want to point, click and type from your phone without opening a sec
   Backspace, Delete, Alt+Tab, Home/End, PgUp/PgDn, volume and play/pause.
 - **Low latency:** every touch is sent the moment it happens over a WebSocket and injected with
   Windows `SendInput`, the same input path Sunshine uses. The page shows live round-trip time.
+- **Remote mode (♫):** what's playing on the PC with album art, play/pause, skip, ±10 s, and a slider
+  for the PC's real volume. Works with anything that shows in the Windows media overlay (Spotify,
+  YouTube in a browser, and so on).
 - **Send text and clipboard (📋):** paste a whole block of text into the PC at once, or have it typed
   key by key. Text you copy on the PC shows up on the phone, one tap to copy it there.
 - **Shortcuts row (★):** one-tap buttons you define on the PC: key combos, links or programs, and Lock.

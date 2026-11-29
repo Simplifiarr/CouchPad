@@ -111,6 +111,38 @@ button:active, button.pressed { filter: brightness(1.4); }
 .clipbox.has { color: var(--text); }
 .hbtn.new { box-shadow: inset 0 -3px 0 var(--key-on); }
 
+/* ---------- remote (media) mode ---------- */
+#media { display: none; flex: 1; flex-direction: column; gap: 18px; padding: 16px; overflow-y: auto; min-height: 0; }
+body.media #media { display: flex; }
+body.media #pad, body.media #buttons, body.media #keys, body.media #shortcuts { display: none; }
+.np { display: flex; gap: 14px; align-items: center; }
+#art { width: 96px; height: 96px; border-radius: 12px; object-fit: cover; background: var(--panel); flex-shrink: 0; }
+#art:not([src]), #art[src=""] { visibility: hidden; }
+.npText { min-width: 0; }
+#npTitle { font-size: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#npArtist { color: var(--text); opacity: .85; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#npApp { color: var(--dim); font-size: 13px; margin-top: 4px; }
+.prog.hidden { visibility: hidden; }
+.prog { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+.prog .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--key); overflow: hidden; }
+#npBar { height: 100%; width: 0; background: var(--key-on); }
+.transport { display: flex; gap: 8px; }
+.transport button { flex: 1; padding: 18px 0; font-size: 20px; }
+.transport button.big { flex: 1.4; font-size: 28px; background: var(--key-on); }
+.volrow { display: flex; align-items: center; gap: 10px; }
+.volrow input { flex: 1; height: 36px; }
+#volMute { font-size: 22px; padding: 10px 14px; }
+#volMute.on { background: var(--bad); }
+#volOut { min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+.volrow.steps button { flex: 1; padding: 14px 0; }
+
+/* Tall phone screens: big album art on top, like a music app. */
+@media (orientation: portrait) and (min-height: 600px) {
+  .np { flex-direction: column; text-align: center; }
+  #art { width: min(62vw, 300px); height: min(62vw, 300px); border-radius: 16px; }
+  .npText { width: 100%; }
+}
+
 /* ---------- tablets and wide screens ---------- */
 /* Wide enough: keys wrap into rows instead of scrolling sideways, and get bigger. */
 @media (min-width: 700px) {
@@ -136,6 +168,8 @@ button:active, button.pressed { filter: brightness(1.4); }
   #pad { grid-area: pad; margin: 8px; }
   #buttons { grid-area: buttons; padding-top: 0; }
   #keys button, #shortcuts button { flex: 1 0 auto; }
+  #media { grid-column: 1 / -1; grid-row: 2 / -1; max-width: 760px; width: 100%; justify-self: center; }
+  #art { width: 140px; height: 140px; }
 }
 
 /* Phones turned sideways: short screen, so smaller keys. */

@@ -63,6 +63,10 @@ function onMessage(m) {
     showPin('Too many tries. Wait a minute.');
   } else if (m === 'auth') {
     showPin('');
+  } else if (m.startsWith('media ')) {
+    showMedia(JSON.parse(m.slice(6)));
+  } else if (m.startsWith('art ')) {
+    $('art').src = m.slice(4);
   } else if (m.startsWith('cb ')) {
     showPcClip(m.slice(3));
   } else if (m.startsWith('sc ')) {
@@ -348,6 +352,51 @@ if (window.visualViewport) {
   visualViewport.addEventListener('resize', fitViewport);
   visualViewport.addEventListener('scroll', fitViewport);
 }
+
+// ---------- remote (media) mode ----------
+let mediaTimer = 0, volTouched = 0;
+const fmtTime = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+
+function showMedia(st) {
+  $('npTitle').textContent = st.title || (st.hasSession ? st.app || 'Playing' : 'Nothing playing');
+  $('npArtist').textContent = st.title ? st.artist : '';
+  $('npApp').textContent = st.title && st.app ? st.app : '';
+  const hasTime = st.dur > 0;
+  document.querySelector('.prog').classList.toggle('hidden', !hasTime);
+  $('npPos').textContent = hasTime ? fmtTime(st.pos) : '';
+  $('npDur').textContent = hasTime ? fmtTime(st.dur) : '';
+  $('npBar').style.width = hasTime ? (100 * st.pos / st.dur).toFixed(2) + '%' : '0';
+  $('playBtn').textContent = st.playing ? '⏸︎' : '▶︎';
+  $('volMute').classList.toggle('on', st.muted);
+  $('volMute').textContent = st.muted ? '🔇' : '🔈';
+  // Don't fight the slider while a finger is on it.
+  if (performance.now() - volTouched > 1500) { $('vol').value = st.vol; $('volOut').textContent = st.vol; }
+}
+
+function setMediaMode(on) {
+  document.body.classList.toggle('media', on);
+  $('mediaBtn').classList.toggle('on', on);
+  clearInterval(mediaTimer);
+  if (on) { kb.blur(); send('mg'); mediaTimer = setInterval(() => send('mg'), 1000); }
+}
+$('mediaBtn').addEventListener('click', () => setMediaMode(!document.body.classList.contains('media')));
+document.querySelectorAll('[data-mc]').forEach((b) => b.addEventListener('click', () => {
+  send('mc ' + b.dataset.mc);
+  setTimeout(() => send('mg'), 250);
+}));
+$('vol').addEventListener('input', () => {
+  volTouched = performance.now();
+  $('volOut').textContent = $('vol').value;
+  send('vs ' + $('vol').value);
+});
+$('volMute').addEventListener('click', () => { send('vm'); setTimeout(() => send('mg'), 150); });
+document.querySelectorAll('[data-vstep]').forEach((b) => b.addEventListener('click', () => {
+  const v = Math.max(0, Math.min(100, +$('vol').value + +b.dataset.vstep));
+  volTouched = performance.now();
+  $('vol').value = v; $('volOut').textContent = v;
+  send('vs ' + v);
+}));
 
 // ---------- send text / clipboard ----------
 let pcClip = '';

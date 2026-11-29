@@ -37,12 +37,16 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 | `x i` | run shortcut number i (defined only on the PC) |
 | `cs <text>` / `cp <text>` | set the PC clipboard / set it and press Ctrl+V |
 | `cg` | ask for the PC clipboard; server replies `cb <text>` (also sent unasked when the PC copies text) |
+| `mg` | remote panel poll; server replies `media {json}` (volume, mute, title, artist, app, playing, pos, dur) and `art <data URL>` when the track changes |
+| `mc play\|next\|prev\|stop\|fwd\|back` | media command (Windows media controls, media keys as fallback) |
+| `vs n` / `vm` | set PC volume 0-100 / toggle mute |
 | `p <id>` | ping, echoed back |
 
 ## Done
 - 1.0 touchpad, phone keyboard, key bar, PIN. 1.1 tray app + autostart installer (admin windows).
 - 1.2 icon, QR pairing. 1.3 shortcuts row, tablet/landscape layout. 1.4 shortcut editor window.
 - 1.5 send-text box (paste / type / copy) and two-way clipboard.
+- 1.6 remote mode: now playing with album art, transport, seek, real PC volume slider.
 
 ## Later
 - UAC consent screen (secure desktop) would need a SYSTEM service like Sunshine's.

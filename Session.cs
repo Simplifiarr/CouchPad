@@ -127,6 +127,10 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
                 case "cs": Clip.SetText(rest); break;                       // phone -> PC clipboard
                 case "cp": if (Clip.SetText(rest)) Input.Combo([Input.VK_CONTROL, 'V']); break;   // paste it
                 case "cg": await SendAsync("cb " + Clip.GetText(), ct); break;  // phone asks for the PC clipboard
+                case "mg": await SendMediaAsync(ct); break;                     // remote panel polls this
+                case "mc": await Media.CommandAsync(p[0]); break;
+                case "vs": Volume.Set(Int(p[0])); break;
+                case "vm": Volume.ToggleMute(); break;
                 case "p": await SendAsync(msg, ct); break;
             }
         }
@@ -137,6 +141,22 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
         catch (Exception e) when (e is not OperationCanceledException and not WebSocketException)
         {
             Log.Write($"\"{cmd}\" failed: {e.Message}");   // one bad command must not drop the phone
+        }
+    }
+
+    static readonly JsonSerializerOptions CamelCase = new(JsonSerializerDefaults.Web);
+    string lastTrack = "\0";
+
+    async Task SendMediaAsync(CancellationToken ct)
+    {
+        var state = await Media.GetAsync();
+        await SendAsync("media " + JsonSerializer.Serialize(state, CamelCase), ct);
+        // Album art only when the track changes; it's the one big thing.
+        string track = $"{state.App}|{state.Title}|{state.Artist}";
+        if (track != lastTrack)
+        {
+            lastTrack = track;
+            await SendAsync("art " + (state.HasSession ? await Media.ArtAsync() : ""), ct);
         }
     }
 

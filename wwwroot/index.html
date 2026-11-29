@@ -21,6 +21,7 @@
     <span id="status">Connecting…</span>
     <span id="rtt"></span>
     <span class="spacer"></span>
+    <button id="mediaBtn" class="hbtn" aria-label="Remote">♫</button>
     <button id="scBtn" class="hbtn" aria-label="Shortcuts">★</button>
     <button id="kbBtn" class="hbtn" aria-label="Keyboard">⌨︎</button>
     <button id="txtBtn" class="hbtn" aria-label="Send text and clipboard">📋</button>
@@ -57,6 +58,34 @@
 
   <div id="pad">
     <div id="padHint">1 finger: move · tap: click<br>2 fingers: scroll · 2-finger tap: right click<br>tap then drag, or hold then drag: drag</div>
+  </div>
+
+  <div id="media">
+    <div class="np">
+      <img id="art" alt="">
+      <div class="npText">
+        <div id="npTitle">Nothing playing</div>
+        <div id="npArtist"></div>
+        <div id="npApp"></div>
+      </div>
+    </div>
+    <div class="prog"><span id="npPos"></span><div class="bar"><div id="npBar"></div></div><span id="npDur"></span></div>
+    <div class="transport">
+      <button data-mc="prev" aria-label="Previous">⏮︎</button>
+      <button data-mc="back" aria-label="Back 10 seconds">−10s</button>
+      <button data-mc="play" id="playBtn" class="big" aria-label="Play or pause">⏯︎</button>
+      <button data-mc="fwd" aria-label="Forward 10 seconds">+10s</button>
+      <button data-mc="next" aria-label="Next">⏭︎</button>
+    </div>
+    <div class="volrow">
+      <button id="volMute" aria-label="Mute">🔈</button>
+      <input id="vol" type="range" min="0" max="100" step="1" value="0" aria-label="PC volume">
+      <span id="volOut"></span>
+    </div>
+    <div class="volrow steps">
+      <button data-vstep="-10">−10</button><button data-vstep="-2">−2</button>
+      <button data-vstep="2">+2</button><button data-vstep="10">+10</button>
+    </div>
   </div>
 
   <div id="buttons">
