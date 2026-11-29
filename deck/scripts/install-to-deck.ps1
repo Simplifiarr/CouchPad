@@ -37,6 +37,8 @@ sudo systemctl restart plugin_loader
 echo "Installed. Decky is restarting; CouchPad is back in a few seconds."
 '@ -replace "`r", ''
 Write-Host "Installing (enter the Deck's sudo password if asked)..." -ForegroundColor Cyan
-ssh -t @sshArgs $target $remote
+# Sent base64-encoded: Windows PowerShell mangles quotes inside arguments to native programs.
+$b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remote))
+ssh -t @sshArgs $target "echo $b64 | base64 -d > /tmp/couchpad-install.sh && bash /tmp/couchpad-install.sh; s=`$?; rm -f /tmp/couchpad-install.sh; exit `$s"
 if ($LASTEXITCODE) { throw "Install on the Deck failed" }
 Write-Host "Done." -ForegroundColor Green
