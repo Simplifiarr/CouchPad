@@ -1,6 +1,6 @@
 {
   "name": "couchpad-deck",
-  "version": "1.0.0",
+  "version": "1.11.0",
   "description": "CouchPad for Steam Deck: your phone as a touchpad, keyboard, remote and extra controller.",
   "type": "module",
   "scripts": {

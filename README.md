@@ -24,6 +24,9 @@ and you just want to point, click and type from your phone without opening a sec
   controller, so two people can play. Needs the free ViGEmBus driver (see Requirements).
 - **Send text and clipboard (📋):** paste a whole block of text into the PC at once, or have it typed
   key by key. Text you copy on the PC shows up on the phone, one tap to copy it there.
+- **One-tap paste (📥):** pastes whatever is on your phone's clipboard straight into the PC. Phones only
+  let a page read the clipboard over HTTPS, so this needs HTTPS turned on (see below); on plain http it
+  opens the 📋 box instead.
 - **Shortcuts row (★):** one-tap buttons you define on the PC: key combos, links or programs, and Lock.
 - **Tablet layout:** in landscape the touchpad sits beside the keys and shortcuts.
 - **Pairing:** scan the QR code from the tray and you're paired. Or type the 6-digit PIN.
