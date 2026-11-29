@@ -35,6 +35,7 @@ sudo mv /tmp/couchpad-new/CouchPad "$P/CouchPad"
 sudo rm -rf /tmp/couchpad-new /tmp/CouchPad.zip
 sudo systemctl restart plugin_loader
 echo "Installed. Decky is restarting; CouchPad is back in a few seconds."
+echo "If the Steam screen freezes after this, restart the Deck (hold power > Restart)."
 '@ -replace "`r", ''
 Write-Host "Installing (enter the Deck's sudo password if asked)..." -ForegroundColor Cyan
 # Sent base64-encoded: Windows PowerShell mangles quotes inside arguments to native programs.
