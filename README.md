@@ -6,6 +6,8 @@ Use your phone or tablet as a touchpad and keyboard for a Windows PC. It runs in
 Built for couch setups where the PC is already on the TV (for example through Sunshine and Moonlight)
 and you just want to point, click and type from your phone without opening a second stream.
 
+**Steam Deck:** there's also a Decky plugin that works in Game Mode and Desktop Mode. See [deck/README.md](deck/README.md).
+
 ## Features
 - **Touchpad:** one finger moves, tap clicks, two-finger tap right-clicks, three-finger tap middle-clicks,
   two-finger drag scrolls, tap-then-drag or press-and-hold-then-drag drags.

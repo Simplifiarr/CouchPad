@@ -1,0 +1,3 @@
+deck/**/*.py text eol=lf
+deck/*.py text eol=lf
+deck/*.json text eol=lf

@@ -1,0 +1,52 @@
+# CouchPad for Steam Deck
+
+Your phone as a touchpad, keyboard, media remote and extra controller for a Steam Deck. It's a
+[Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) plugin, and it works in **both Game Mode
+and Desktop Mode**: Decky keeps the plugin's background part running in either mode. The phone uses the
+same page as the Windows version.
+
+## What works
+- **Touchpad and keyboard** in Game Mode and Desktop Mode, including Steam's text boxes. Typing uses
+  a US keyboard layout. In Desktop Mode, emoji and accented letters are pasted through the clipboard.
+- **★ buttons for the Deck:**
+  - In Game Mode: Steam menu, Quick Access, switch to Desktop Mode, Sleep.
+  - In Desktop Mode: Screenshot, back to Game Mode, Sleep.
+  - The row updates by itself when you switch modes.
+- **Key bar volume buttons** work like the Deck's own volume buttons.
+- **Gamepad (🎮):** the phone becomes an extra Xbox 360 controller (player 2, 3...) for couch co-op.
+  No driver needed.
+- **Remote (♫):** now playing from any media player (MPRIS), play/pause/skip/seek, and the Deck's volume.
+- **Clipboard (📋):** in Desktop Mode it works both ways. In Game Mode there's no clipboard, so **Paste**
+  types the text instead.
+
+## Install
+1. Install [Decky Loader](https://decky.xyz) if you haven't.
+2. Download `CouchPad-Deck.zip` from the [releases](https://github.com/Simplifiarr/CouchPad/releases), or build it (below).
+3. In Game Mode, open Quick Access (…), then Decky ⚙. Turn on **Developer mode**, then open
+   **Developer > Install Plugin from ZIP file**. Pick the zip.
+4. Open **CouchPad** in the Decky menu and scan the QR code with your phone.
+
+You can also install from a Windows PC over SSH: `scripts\install-to-deck.ps1 -DeckHost <deck-ip>`.
+It asks for the Deck's sudo password.
+
+## Build
+Needs Node.js, pnpm and Python on Windows:
+```powershell
+deck\scripts\build.ps1
+```
+The result is `deck\out\CouchPad.zip`.
+
+## Run without Decky
+The server is plain Python 3 with no extra packages. On the Deck in Desktop Mode, or on another Linux PC:
+```sh
+cd deck/py_modules && python3 -m couchpad_deck --web ../../wwwroot
+```
+On SteamOS the signed-in user can already create virtual input devices. On other distros, run it
+as root or give your user access to `/dev/uinput`.
+
+## Notes
+- Port 7171, plain HTTP. The phone and Deck must be on the same network (or Tailscale).
+- The PIN is in `~/homebrew/settings/CouchPad/settings.json`. **New PIN** in the panel changes it and
+  disconnects paired phones.
+- Under Decky the backend runs as root, which it needs for `/dev/uinput`. Desktop commands (volume,
+  media, clipboard, switching modes) run as the Deck's own user.

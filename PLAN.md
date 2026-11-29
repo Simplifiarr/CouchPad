@@ -43,6 +43,7 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 | `g b lx ly rx ry lt rt` | gamepad state (Xbox button bits, sticks ±32767, triggers 0-255); first one plugs in a virtual Xbox 360 pad, server replies `gp ok` / `gp nodriver` / `gp failed` |
 | `g0` | unplug this phone's gamepad |
 | `p <id>` | ping, echoed back |
+| `dev <name>` | server → phone after `ok`: the device's name for the page's wording (Steam Deck sends `dev Steam Deck`; Windows sends nothing, so the page says "PC") |
 
 ## Done
 - 1.0 touchpad, phone keyboard, key bar, PIN. 1.1 tray app + autostart installer (admin windows).
@@ -54,6 +55,10 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 - 1.9 UAC prompts and lock screen: optional "CouchPadSecure" SYSTEM service keeps a helper on the secure
   desktop; the tray app forwards keyboard/mouse frames to it over a named pipe (SYSTEM + elevated admins
   only, and the tray checks the pipe really belongs to CouchPad.exe) whenever the secure desktop is up.
+- 1.10 Steam Deck: Decky plugin (deck/), Python standard library only, uinput mouse/keyboard/Xbox 360 pad,
+  runs in Game Mode and Desktop Mode. Deck-specific ★ buttons per mode, MPRIS remote, PipeWire volume,
+  KDE clipboard. The page now uses the device's name (`dev`) instead of always saying "PC".
 
 ## Later
+- Android TV box version (Onn 4K, Android 9+ boxes).
 - WebRTC data channel (UDP-like) if WebSocket isn't snappy enough.

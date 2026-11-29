@@ -4,3 +4,8 @@ obj/
 .vs/
 .vscode/
 .claude/
+deck/node_modules/
+deck/dist/
+deck/build/
+deck/out/
+__pycache__/

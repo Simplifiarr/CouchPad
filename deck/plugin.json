@@ -1,0 +1,11 @@
+{
+  "name": "CouchPad",
+  "author": "Simplifiarr",
+  "flags": ["root"],
+  "api_version": 1,
+  "publish": {
+    "tags": ["remote", "mouse", "keyboard", "controller"],
+    "description": "Use your phone as a touchpad, keyboard, media remote and extra controller for your Steam Deck, in Game Mode and Desktop Mode.",
+    "image": "https://raw.githubusercontent.com/Simplifiarr/CouchPad/main/wwwroot/icons/icon-512.png"
+  }
+}

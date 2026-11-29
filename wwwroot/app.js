@@ -18,6 +18,23 @@ const saveCfg = () => localStorage.setItem('cp.settings', JSON.stringify(cfg));
   }
 }
 
+// ---------- device name ----------
+// The page says "PC" by default; the Steam Deck version sends its name after pairing ("dev Steam Deck").
+let dev = 'PC';
+function setDev(name) {
+  localStorage.setItem('cp.dev', name);
+  if (name === dev) return;
+  const from = new RegExp('\\b' + dev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g');
+  const swap = (s) => s.replace(from, name);
+  dev = name;
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) n.nodeValue = swap(n.nodeValue);
+  for (const el of document.querySelectorAll('[placeholder], [aria-label]')) {
+    for (const a of ['placeholder', 'aria-label']) if (el.hasAttribute(a)) el.setAttribute(a, swap(el.getAttribute(a)));
+  }
+}
+setDev(localStorage.getItem('cp.dev') || 'PC');
+
 // ---------- connection ----------
 let ws = null, authed = false, retry = 0, pingTimer = null;
 const rtts = [];
@@ -70,9 +87,11 @@ function onMessage(m) {
   } else if (m.startsWith('gp ')) {
     const r = m.slice(3);
     $('gpMsg').textContent = r === 'ok' ? 'Controller plugged in' : r === 'nodriver'
-      ? 'Needs the ViGEmBus driver on the PC (see README)' : 'Controller couldn\'t be added. See the PC log.';
+      ? 'Needs the ViGEmBus driver on the PC (see README)' : `Controller couldn't be added. See the ${dev} log.`;
   } else if (m.startsWith('cb ')) {
     showPcClip(m.slice(3));
+  } else if (m.startsWith('dev ')) {
+    setDev(m.slice(4));
   } else if (m.startsWith('sc ')) {
     renderShortcuts(JSON.parse(m.slice(3)));
   } else if (m.startsWith('p ')) {
@@ -551,13 +570,13 @@ $('txtBtn').addEventListener('click', () => {
   send('cg');
 });
 $('txtClose').addEventListener('click', () => $('txtDlg').classList.add('hidden'));
-$('txtPaste').addEventListener('click', () => sendBox('cp', 'Pasted on the PC.'));
-$('txtType').addEventListener('click', () => sendBox('t', 'Typed on the PC.'));
-$('txtCopy').addEventListener('click', () => sendBox('cs', 'On the PC clipboard. Press Ctrl+V there to paste.'));
+$('txtPaste').addEventListener('click', () => sendBox('cp', `Pasted on the ${dev}.`));
+$('txtType').addEventListener('click', () => sendBox('t', `Typed on the ${dev}.`));
+$('txtCopy').addEventListener('click', () => sendBox('cs', `On the ${dev} clipboard. Press Ctrl+V there to paste.`));
 $('clipRefresh').addEventListener('click', () => { send('cg'); clipMsg('Refreshed.'); });
 $('clipToBox').addEventListener('click', () => { if (pcClip) $('txt').value = pcClip; });
 $('clipToPhone').addEventListener('click', async () => {
-  if (!pcClip) { clipMsg('Nothing on the PC clipboard yet.'); return; }
+  if (!pcClip) { clipMsg(`Nothing on the ${dev} clipboard yet.`); return; }
   clipMsg(await copyToPhone(pcClip) ? 'Copied to this phone.' : 'Couldn\'t copy. Long-press the text above and copy it.');
 });
 
