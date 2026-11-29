@@ -16,9 +16,9 @@ import time
 from . import keys
 from .inject import Gamepad, Input
 from .system import Desktop
-from .tls import RENEW_EVERY, Tls
+from .tls import RENEW_EVERY, RETRY_EVERY, Tls
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 WS_GUID = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 MAX_MESSAGE = 64 * 1024
 MAX_FAILURES, LOCKOUT = 5, 60.0
@@ -157,8 +157,10 @@ class Server:
     async def _https(self):
         """Serves the page over HTTPS too when Tailscale can give the Deck a certificate; renews it daily."""
         while True:
+            ok = False
             try:
-                if await asyncio.to_thread(self.tls.refresh) and not self.https_srv:
+                ok = await asyncio.to_thread(self.tls.refresh)
+                if ok and not self.https_srv:
                     self.https_srv = await asyncio.start_server(self._client, host="0.0.0.0", port=self.https_port,
                                                                 ssl=self.tls.context, reuse_address=True)
                     self.log.info(f"HTTPS on {self.https_url}")
@@ -166,7 +168,7 @@ class Server:
                 raise
             except Exception as e:
                 self.log.warning(f"HTTPS: {e}")
-            await asyncio.sleep(RENEW_EVERY)
+            await asyncio.sleep(RENEW_EVERY if ok and self.https_srv else RETRY_EVERY)
 
     async def _watch(self):
         """Notices Game Mode <-> Desktop Mode switches and PC clipboard changes."""
