@@ -28,7 +28,7 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
 SHORTCUTS = {
     "game": [("Steam", "keys", "Ctrl+1"), ("Quick Access", "keys", "Ctrl+2"),
              ("Desktop Mode", "switch", "plasma"), ("Sleep", "sleep", "")],
-    "desktop": [("Screenshot", "keys", "Print"), ("Game Mode", "switch", "gamescope"), ("Sleep", "sleep", "")],
+    "desktop": [("Konsole", "launch", "konsole"), ("Screenshot", "keys", "Print"), ("Game Mode", "switch", "gamescope"), ("Sleep", "sleep", "")],
 }
 SHORTCUTS[""] = SHORTCUTS["desktop"]
 
@@ -462,6 +462,8 @@ class Session:
             self.inp.combo(keys.combo(arg))
         elif kind == "switch":
             await self.server.desktop.switch_to(arg)
+        elif kind == "launch":
+            await self.server.desktop.launch(arg)
         elif kind == "sleep":
             await self.server.desktop.sleep()
 

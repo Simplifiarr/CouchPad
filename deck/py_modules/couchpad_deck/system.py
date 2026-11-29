@@ -174,6 +174,11 @@ class Desktop:
     async def sleep(self):
         await self.run("systemctl", "suspend", as_user=os.getuid() != 0)
 
+    async def launch(self, *args):
+        """Starts a desktop app through the user's systemd manager, which has the desktop's display
+        environment (Plasma imports it there), so the app opens like one started from the menu."""
+        await self.run("systemd-run", "--user", "--collect", "--quiet", *args)
+
     async def switch_to(self, session):
         """'plasma' for Desktop Mode, 'gamescope' for Game Mode (what Steam's own menu does)."""
         if session == "gamescope":
