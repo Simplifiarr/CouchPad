@@ -11,17 +11,29 @@
     control admin windows without a UAC prompt each time.
   Re-run this script any time to update to the latest code.
 
+.PARAMETER SecureDesktop
+  Also install the "CouchPadSecure" helper service (runs as SYSTEM) so the phone can click and type on
+  UAC prompts and the lock screen. Once installed, later re-runs keep it; -RemoveSecureDesktop removes it.
+
+.PARAMETER RemoveSecureDesktop
+  Remove the helper service again.
+
 .PARAMETER AllowPublicNetworks
   Also allow the firewall rule on networks Windows marks as Public. Leave off unless your home
   network is set to Public and you can't change it.
 #>
 param(
     [string]$InstallDir = (Join-Path $env:ProgramFiles 'CouchPad'),
-    [switch]$AllowPublicNetworks
+    [switch]$AllowPublicNetworks,
+    [switch]$SecureDesktop,
+    [switch]$RemoveSecureDesktop
 )
 
 $ErrorActionPreference = 'Stop'
 $TaskName = 'CouchPad'
+$ServiceName = 'CouchPadSecure'
+$hadService = [bool](Get-Service $ServiceName -ErrorAction SilentlyContinue)
+$wantService = ($SecureDesktop -or $hadService) -and -not $RemoveSecureDesktop
 $Project = Join-Path $PSScriptRoot '..\CouchPad.csproj' | Resolve-Path
 $Exe = Join-Path $InstallDir 'CouchPad.exe'
 
@@ -35,7 +47,8 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw 'The .NET 10 SDK is required: https://dotnet.microsoft.com/download'
 }
 
-# Stop a running copy so its files can be replaced.
+# Stop a running copy so its files can be replaced (the helper service first; it runs the same exe).
+if ($hadService) { Stop-Service $ServiceName -Force -ErrorAction SilentlyContinue }
 Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue | Stop-ScheduledTask -ErrorAction SilentlyContinue
 Get-Process CouchPad -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 500
@@ -49,6 +62,22 @@ Get-NetFirewallRule -DisplayName 'CouchPad' -ErrorAction SilentlyContinue | Remo
 $profiles = if ($AllowPublicNetworks) { 'Private,Public' } else { 'Private' }
 New-NetFirewallRule -DisplayName 'CouchPad' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 7171,7172 `
     -Program $Exe -Profile $profiles -Description 'CouchPad phone touchpad and keyboard' | Out-Null
+
+if ($wantService) {
+    Write-Host 'Setting up the UAC / lock screen helper service...'
+    $bin = "`"$Exe`" --service"
+    if ($hadService) {
+        Set-Service $ServiceName -StartupType Automatic   # same exe path every time, so only this can drift
+    } else {
+        New-Service -Name $ServiceName -BinaryPathName $bin -DisplayName 'CouchPad secure desktop helper' `
+            -Description 'Lets CouchPad click and type on UAC prompts and the lock screen.' -StartupType Automatic | Out-Null
+    }
+    sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/5000/restart/60000 | Out-Null
+    Start-Service $ServiceName
+} elseif ($hadService) {
+    Write-Host 'Removing the UAC / lock screen helper service...'
+    sc.exe delete $ServiceName | Out-Null
+}
 
 Write-Host 'Registering the logon task...'
 $action = New-ScheduledTaskAction -Execute $Exe -Argument '--autostart' -WorkingDirectory $InstallDir
@@ -66,6 +95,7 @@ if (Get-Process CouchPad -ErrorAction SilentlyContinue) {
     Write-Host ''
     Write-Host 'CouchPad is installed and running.' -ForegroundColor Green
     Write-Host 'It starts by itself when you log in. Click its tray icon for the PIN and phone address.'
+    if ($wantService) { Write-Host 'UAC prompts and the lock screen can be controlled from the phone too.' }
 } else {
     Write-Warning "CouchPad didn't start. Check $env:APPDATA\CouchPad\couchpad.log"
 }

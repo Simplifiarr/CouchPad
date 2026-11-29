@@ -51,7 +51,9 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 - 1.6 remote mode: now playing with album art, transport, seek, real PC volume slider.
 - 1.7 optional HTTPS on port 7172 with a Tailscale certificate (tray: Set up HTTPS), renewed automatically.
 - 1.8 gamepad mode: virtual Xbox 360 controller per phone through ViGEmBus, floating sticks, slide-across D-pad and face buttons.
+- 1.9 UAC prompts and lock screen: optional "CouchPadSecure" SYSTEM service keeps a helper on the secure
+  desktop; the tray app forwards keyboard/mouse frames to it over a named pipe (SYSTEM + elevated admins
+  only, and the tray checks the pipe really belongs to CouchPad.exe) whenever the secure desktop is up.
 
 ## Later
-- UAC consent screen (secure desktop) would need a SYSTEM service like Sunshine's.
 - WebRTC data channel (UDP-like) if WebSocket isn't snappy enough.

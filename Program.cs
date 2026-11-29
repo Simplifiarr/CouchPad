@@ -49,6 +49,10 @@ static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        // The optional secure-desktop service and the helper it starts (see SecureDesktop.cs).
+        if (args.Contains("--service")) { System.ServiceProcess.ServiceBase.Run(new SecureService()); return; }
+        if (args.Contains("--secure-agent")) { SecureAgent.Run(); return; }
+
         // --autostart: started by the logon task, so stay quiet (no "running" popup).
         bool quiet = args.Contains("--autostart");
         int pi = Array.IndexOf(args, "--port");
@@ -73,6 +77,7 @@ static class Program
         Application.SetCompatibleTextRenderingDefault(false);
 
         var settings = current = Settings.Load();
+        SecureDesktop.Start();
         if (settings.Https) Tls.Load();
         var app = BuildWebApp(args, settings);
 

@@ -13,6 +13,15 @@ sealed class Tray : ApplicationContext
     public static bool IsAdmin { get; } =
         new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
 
+    static bool SecureHelperInstalled
+    {
+        get
+        {
+            try { return System.ServiceProcess.ServiceController.GetServices().Any(s => s.ServiceName == "CouchPadSecure"); }
+            catch { return false; }
+        }
+    }
+
     public Tray(Settings settings, bool showStartBalloon)
     {
         this.settings = settings;
@@ -23,6 +32,8 @@ sealed class Tray : ApplicationContext
         menu.Items.Add(pinItem);
         menu.Items.Add(new ToolStripMenuItem(IsAdmin ? "Admin windows: supported" : "Admin windows: not supported (not running as admin)")
             { Enabled = false });
+        menu.Items.Add(new ToolStripMenuItem(SecureHelperInstalled
+            ? "UAC prompts and lock screen: supported" : "UAC prompts and lock screen: not set up") { Enabled = false });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Pair a phone or tablet…", null, (_, _) => ShowPairing());
         menu.Items.Add("New PIN…", null, (_, _) => PairingForm.AskNewPin(null, settings));

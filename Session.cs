@@ -85,8 +85,6 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
 
     static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
-    static ushort Vk(string s) => ushort.Parse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-
     async Task HandleAsync(string msg, CancellationToken ct)
     {
         int space = msg.IndexOf(' ');
@@ -109,23 +107,13 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
 
         try
         {
+            // UAC prompt or lock screen showing: only the SYSTEM helper can type there, so hand it the frame.
+            if (InputFrame.IsInput(cmd) && SecureDesktop.Active && SecureDesktop.Forward(msg)) return;
+            if (InputFrame.Apply(cmd, rest, heldButtons, heldKeys)) return;
+
             string[] p = rest.Split(' ');
             switch (cmd)
             {
-                case "m": Input.Move(Int(p[0]), Int(p[1])); break;
-                case "s": Input.Scroll(Int(p[0]), Int(p[1])); break;
-                case "c": Input.Click(rest[0]); break;
-                case "d": heldButtons.Add(rest[0]); Input.Button(rest[0], up: false); break;
-                case "u": heldButtons.Remove(rest[0]); Input.Button(rest[0], up: true); break;
-                case "t":
-                    bool shortcut = heldKeys.Contains(Input.VK_CONTROL) || heldKeys.Contains(Input.VK_MENU)
-                                    || heldKeys.Contains(Input.VK_LWIN);
-                    Input.Type(rest, shortcut);
-                    break;
-                case "b": Input.KeyTap(Input.VK_BACK, Math.Clamp(Int(p[0]), 0, 500)); break;
-                case "kd": { var vk = Vk(p[0]); heldKeys.Add(vk); Input.KeyEvent(vk, up: false); break; }
-                case "ku": { var vk = Vk(p[0]); heldKeys.Remove(vk); Input.KeyEvent(vk, up: true); break; }
-                case "k": Input.KeyTap(Vk(p[0])); break;
                 case "x": RunShortcut(Int(p[0])); break;
                 case "cs": Clip.SetText(rest); break;                       // phone -> PC clipboard
                 case "cp": if (Clip.SetText(rest)) Input.Combo([Input.VK_CONTROL, 'V']); break;   // paste it

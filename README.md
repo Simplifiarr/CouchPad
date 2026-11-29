@@ -48,6 +48,12 @@ windows. Re-run the script after `git pull` to update. `scripts\uninstall.ps1` r
 
 If your home network is marked Public in Windows, add `-AllowPublicNetworks` (or switch the network to Private).
 
+**UAC prompts and the lock screen (optional):** add `-SecureDesktop` to also install a small helper
+service. Windows shows UAC prompts and the lock screen on a protected "secure desktop" that even admin
+programs can't send input to; the helper runs as SYSTEM there (the same approach Sunshine uses). With it
+you can click Yes on a UAC prompt or type your password on the lock screen from the couch. Re-runs keep
+it; `-RemoveSecureDesktop` takes it out.
+
 ## Use
 CouchPad lives in the system tray. Click its icon for your **pairing PIN** and the address to open on
 your phone, such as `http://192.168.1.20:7171`. The tray menu can also make a new PIN and open the log.
@@ -91,7 +97,10 @@ Settings and the log live in `%APPDATA%\CouchPad`. Delete `settings.json` there 
   forward port 7171 to the internet. Use a VPN such as Tailscale for remote access.
 - Traffic is plain HTTP on the local network unless you turn on HTTPS (above). Over Tailscale it is encrypted by the VPN either way.
 - Windows doesn't let normal programs type into admin windows; the installer runs CouchPad with admin rights
-  to cover that. The UAC consent screen itself still can't be controlled.
+  to cover that. UAC prompts and the lock screen need the optional `-SecureDesktop` helper. With it, a
+  paired phone can type on the lock screen, just like a keyboard plugged into the PC. Only the PIN
+  protects that, so keep the PIN private and the port off the internet.
+- The helper only takes input from CouchPad itself: its pipe is open to SYSTEM and elevated admins only.
 
 ## Protocol
 See [PLAN.md](PLAN.md) for the design and the WebSocket message format.

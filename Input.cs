@@ -196,3 +196,39 @@ static class Input
         Send(list.ToArray());
     }
 }
+
+/// <summary>
+/// The keyboard and mouse frames (m s c d u t b kd ku k), shared by phone sessions and the secure-desktop
+/// helper so both inject exactly the same way.
+/// </summary>
+static class InputFrame
+{
+    public static bool IsInput(string cmd) => cmd is "m" or "s" or "c" or "d" or "u" or "t" or "b" or "kd" or "ku" or "k";
+
+    static int Int(string s) => int.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+    static ushort Vk(string s) => ushort.Parse(s, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Applies one input frame. Returns false if it isn't an input frame.</summary>
+    public static bool Apply(string cmd, string rest, HashSet<char> heldButtons, HashSet<ushort> heldKeys)
+    {
+        string[] p = rest.Split(' ');
+        switch (cmd)
+        {
+            case "m": Input.Move(Int(p[0]), Int(p[1])); return true;
+            case "s": Input.Scroll(Int(p[0]), Int(p[1])); return true;
+            case "c": Input.Click(rest[0]); return true;
+            case "d": heldButtons.Add(rest[0]); Input.Button(rest[0], up: false); return true;
+            case "u": heldButtons.Remove(rest[0]); Input.Button(rest[0], up: true); return true;
+            case "t":
+                bool shortcut = heldKeys.Contains(Input.VK_CONTROL) || heldKeys.Contains(Input.VK_MENU)
+                                || heldKeys.Contains(Input.VK_LWIN);
+                Input.Type(rest, shortcut);
+                return true;
+            case "b": Input.KeyTap(Input.VK_BACK, Math.Clamp(Int(p[0]), 0, 500)); return true;
+            case "kd": { var vk = Vk(p[0]); heldKeys.Add(vk); Input.KeyEvent(vk, up: false); return true; }
+            case "ku": { var vk = Vk(p[0]); heldKeys.Remove(vk); Input.KeyEvent(vk, up: true); return true; }
+            case "k": Input.KeyTap(Vk(p[0])); return true;
+            default: return false;
+        }
+    }
+}

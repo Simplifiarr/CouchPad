@@ -1,7 +1,7 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-  Removes CouchPad: the logon task, the firewall rule and the Program Files folder.
+  Removes CouchPad: the logon task, the helper service, the firewall rule and the Program Files folder.
   Your PIN and log in %APPDATA%\CouchPad are kept unless you pass -RemoveSettings.
 #>
 param(
@@ -14,6 +14,10 @@ $ErrorActionPreference = 'Stop'
 Get-ScheduledTask -TaskName 'CouchPad' -ErrorAction SilentlyContinue | ForEach-Object {
     $_ | Stop-ScheduledTask -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName 'CouchPad' -Confirm:$false
+}
+if (Get-Service CouchPadSecure -ErrorAction SilentlyContinue) {
+    Stop-Service CouchPadSecure -Force -ErrorAction SilentlyContinue
+    sc.exe delete CouchPadSecure | Out-Null
 }
 Get-Process CouchPad -ErrorAction SilentlyContinue | Stop-Process -Force
 Get-NetFirewallRule -DisplayName 'CouchPad' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
