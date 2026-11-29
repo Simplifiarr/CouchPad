@@ -26,14 +26,26 @@ same page as the Windows version.
   **Paste** bubble the first time; tap it.
 
 ## Install
-1. Install [Decky Loader](https://decky.xyz) if you haven't.
-2. Download `CouchPad-Deck.zip` from the [releases](https://github.com/Simplifiarr/CouchPad/releases), or build it (below).
-3. In Game Mode, open Quick Access (…), then Decky ⚙. Turn on **Developer mode**, then open
-   **Developer > Install Plugin from ZIP file**. Pick the zip.
-4. Open **CouchPad** in the Decky menu and scan the QR code with your phone.
+You need [Decky Loader](https://decky.xyz) and a sudo password on the Deck. If you've never set one,
+run `passwd` in Konsole; Decky's own installer needs it too.
 
-You can also install from a Windows PC over SSH: `scripts\install-to-deck.ps1 -DeckHost <deck-ip>`.
-It asks for the Deck's sudo password.
+**Easiest:** in Desktop Mode, download **CouchPad-Deck-Installer.desktop** from the
+[latest release](https://github.com/Simplifiarr/CouchPad/releases/latest) and double-click it. Type your
+sudo password when asked.
+
+**Or in one line:** in Desktop Mode, open Konsole and paste:
+```sh
+curl -fsSL https://raw.githubusercontent.com/Simplifiarr/CouchPad/main/deck/scripts/get.sh | bash
+```
+Run either one again any time to update; your PIN and settings are kept.
+
+**Or by hand:** download `CouchPad-Deck.zip`. In Game Mode open Quick Access (…) → Decky ⚙, turn on
+**Developer mode**, and use **Developer → Install Plugin from ZIP file**.
+
+Then open **CouchPad** in the Decky menu and scan the QR code with your phone.
+
+From a Windows PC with this repo, `scripts\install-to-deck.ps1 -DeckHost <deck-ip>` builds and installs
+over SSH.
 
 ## Build
 Needs Node.js, pnpm and Python on Windows:

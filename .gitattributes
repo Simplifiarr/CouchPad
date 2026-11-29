@@ -1,3 +1,5 @@
 deck/**/*.py text eol=lf
 deck/*.py text eol=lf
 deck/*.json text eol=lf
+*.sh text eol=lf
+*.desktop text eol=lf

@@ -62,6 +62,10 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 - 1.11 One-tap paste (📥) of the phone's clipboard (needs HTTPS for navigator.clipboard.readText). The Deck
   serves HTTPS on port+1 with a Tailscale certificate when it can get one, and tells http phones about it
   with an `https <url>` frame so 📥 can hop over, keeping the pairing in the #fragment. Deck: Konsole button.
+- 2.0 Installers. Windows: CouchPad-Setup.exe (.NET Framework 4.8 stub, self-contained app packed inside,
+  runs scripts\install.ps1 -From; adds Start and Settings > Apps entries) and the `scripts/get.ps1`
+  one-liner. Deck: the `deck/scripts/get.sh` one-liner and CouchPad-Deck-Installer.desktop. The Deck
+  plugin shares the Windows version number.
 
 ## Later
 - Android TV box version (Onn 4K, Android 9+ boxes).

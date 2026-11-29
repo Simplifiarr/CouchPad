@@ -21,8 +21,12 @@ if (Get-Service CouchPadSecure -ErrorAction SilentlyContinue) {
 }
 Get-Process CouchPad -ErrorAction SilentlyContinue | Stop-Process -Force
 Get-NetFirewallRule -DisplayName 'CouchPad' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+Remove-Item (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\CouchPad.lnk') -ErrorAction SilentlyContinue
+Remove-Item 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CouchPad' -Recurse -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 500
-if (Test-Path $InstallDir) { Remove-Item $InstallDir -Recurse -Force }
+# Settings > Apps runs this script from inside the folder; step out of it so the folder can go.
+Set-Location $env:SystemRoot
+if (Test-Path $InstallDir) { Remove-Item $InstallDir -Recurse -Force -ErrorAction SilentlyContinue }
 
 if ($RemoveSettings) {
     $user = (Get-CimInstance Win32_ComputerSystem).UserName.Split('\')[-1]

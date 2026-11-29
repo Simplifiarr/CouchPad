@@ -34,27 +34,39 @@ and you just want to point, click and type from your phone without opening a sec
 - **Tray app** that can start with Windows, with admin rights so it also works in admin windows.
 
 ## Requirements
-- Windows 10 or 11
-- [.NET 10 SDK](https://dotnet.microsoft.com/download) to build
+- Windows 10 or 11 (64-bit). Nothing else: the installer includes everything CouchPad needs.
 - Phone or tablet on the same network as the PC (or a VPN such as Tailscale)
 - For gamepad mode only: the [ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases). If you use
   Sunshine you most likely have it already.
 
-## Install (starts automatically)
-Open PowerShell **as administrator** and run:
+## Install
+**Easiest:** download **CouchPad-Setup.exe** from the [latest release](https://github.com/Simplifiarr/CouchPad/releases/latest)
+and run it. Windows may say "Windows protected your PC" because the installer isn't code-signed: click
+**More info → Run anyway**.
+
+**Or in one line:** paste this into PowerShell. It downloads the same installer and runs it:
+```powershell
+irm https://raw.githubusercontent.com/Simplifiarr/CouchPad/main/scripts/get.ps1 | iex
+```
+Run either one again any time to update; your PIN and settings are kept.
+
+CouchPad goes into `C:\Program Files\CouchPad`, port 7171 is allowed through Windows Firewall on
+Private networks, and a logon task starts it with admin rights, so it also works in admin windows. It
+shows up in Start and in **Settings → Apps**, where you can uninstall it.
+
+**From source:** with the [.NET 10 SDK](https://dotnet.microsoft.com/download), open PowerShell **as administrator** and run:
 ```powershell
 git clone https://github.com/Simplifiarr/CouchPad.git
 cd CouchPad
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
-This builds CouchPad into `C:\Program Files\CouchPad`, allows port 7171 through Windows Firewall on
-Private networks, and adds a logon task that starts it with admin rights, so it also works in admin
-windows. Re-run the script after `git pull` to update. `scripts\uninstall.ps1` removes it all.
+Re-run the script after `git pull` to update; `scripts\uninstall.ps1` removes it all.
+`scripts\build-setup.ps1` builds `out\CouchPad-Setup.exe`.
 
 If your home network is marked Public in Windows, add `-AllowPublicNetworks` (or switch the network to Private).
 
-**UAC prompts and the lock screen (optional):** add `-SecureDesktop` to also install a small helper
-service. Windows shows UAC prompts and the lock screen on a protected "secure desktop" that even admin
+**UAC prompts and the lock screen (optional):** tick the box in the installer (or add `-SecureDesktop`
+to `install.ps1`) to also install a small helper service. Windows shows UAC prompts and the lock screen on a protected "secure desktop" that even admin
 programs can't send input to; the helper runs as SYSTEM there (the same approach Sunshine uses). With it
 you can click Yes on a UAC prompt or type your password on the lock screen from the couch. Re-runs keep
 it; `-RemoveSecureDesktop` takes it out.
