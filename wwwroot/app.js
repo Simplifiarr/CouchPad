@@ -67,6 +67,10 @@ function onMessage(m) {
     showMedia(JSON.parse(m.slice(6)));
   } else if (m.startsWith('art ')) {
     $('art').src = m.slice(4);
+  } else if (m.startsWith('gp ')) {
+    const r = m.slice(3);
+    $('gpMsg').textContent = r === 'ok' ? 'Controller plugged in' : r === 'nodriver'
+      ? 'Needs the ViGEmBus driver on the PC (see README)' : 'Controller couldn\'t be added. See the PC log.';
   } else if (m.startsWith('cb ')) {
     showPcClip(m.slice(3));
   } else if (m.startsWith('sc ')) {
@@ -374,13 +378,22 @@ function showMedia(st) {
   if (performance.now() - volTouched > 1500) { $('vol').value = st.vol; $('volOut').textContent = st.vol; }
 }
 
-function setMediaMode(on) {
-  document.body.classList.toggle('media', on);
-  $('mediaBtn').classList.toggle('on', on);
+// Screen modes: the touchpad (default), the remote, or the gamepad. Tapping a mode's button again goes back.
+let mode = 'pad';
+function setMode(m) {
+  if (m === mode) m = 'pad';
+  if (mode === 'gamepad') gpLeave();
+  mode = m;
+  document.body.classList.toggle('media', m === 'media');
+  document.body.classList.toggle('gamepad', m === 'gamepad');
+  $('mediaBtn').classList.toggle('on', m === 'media');
+  $('gpBtn').classList.toggle('on', m === 'gamepad');
   clearInterval(mediaTimer);
-  if (on) { kb.blur(); send('mg'); mediaTimer = setInterval(() => send('mg'), 1000); }
+  if (m !== 'pad') kb.blur();
+  if (m === 'media') { send('mg'); mediaTimer = setInterval(() => send('mg'), 1000); }
 }
-$('mediaBtn').addEventListener('click', () => setMediaMode(!document.body.classList.contains('media')));
+$('mediaBtn').addEventListener('click', () => setMode('media'));
+$('gpBtn').addEventListener('click', () => setMode('gamepad'));
 document.querySelectorAll('[data-mc]').forEach((b) => b.addEventListener('click', () => {
   send('mc ' + b.dataset.mc);
   setTimeout(() => send('mg'), 250);
@@ -397,6 +410,102 @@ document.querySelectorAll('[data-vstep]').forEach((b) => b.addEventListener('cli
   $('vol').value = v; $('volOut').textContent = v;
   send('vs ' + v);
 }));
+
+// ---------- gamepad mode ----------
+// One virtual Xbox controller on the PC. The whole state goes out in one frame whenever it changes:
+// g <buttons> <lx> <ly> <rx> <ry> <lt> <rt>
+const gp = { held: new Map(), sticks: { l: [0, 0], r: [0, 0] }, last: '', raf: 0, touches: new Map() };
+const STICK_R = 55;   // px of thumb travel for full tilt
+
+function gpState() {
+  let b = 0, lt = 0, rt = 0;
+  for (const el of gp.held.values()) {
+    if (!el) continue;
+    if (el.dataset.b) b |= +el.dataset.b;
+    if (el.dataset.t === 'l') lt = 255;
+    if (el.dataset.t === 'r') rt = 255;
+  }
+  const ax = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767);
+  const [lx, ly] = gp.sticks.l, [rx, ry] = gp.sticks.r;
+  return `g ${b} ${ax(lx)} ${ax(-ly)} ${ax(rx)} ${ax(-ry)} ${lt} ${rt}`;
+}
+function gpFlush() {
+  gp.raf = 0;
+  const s = gpState();
+  if (s !== gp.last) { gp.last = s; send(s); }
+}
+const gpQueue = () => { if (!gp.raf) gp.raf = requestAnimationFrame(gpFlush); };
+
+function gpPaint() {
+  document.querySelectorAll('#gp [data-b], #gp [data-t]').forEach((el) => el.classList.remove('on'));
+  for (const el of gp.held.values()) if (el) el.classList.add('on');
+}
+
+function gpLeave() {
+  gp.held.clear(); gp.touches.clear(); gp.sticks.l = [0, 0]; gp.sticks.r = [0, 0];
+  document.querySelectorAll('#gp .stick').forEach(resetStick);
+  gpPaint();
+  gp.last = '';
+  send('g0');   // unplug the controller on the PC
+}
+
+function resetStick(el) {
+  el.classList.remove('active');
+  for (const c of el.querySelectorAll('.base, .knob')) { c.style.left = '50%'; c.style.top = '50%'; }
+}
+
+const gpEl = $('gp');
+const gpButtonAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('#gp [data-b], #gp [data-t]'); };
+
+gpEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  const stick = e.target.closest('.stick');
+  if (stick) {
+    // The stick centres wherever the thumb lands, so you never have to find it.
+    const r = stick.getBoundingClientRect();
+    const ox = e.clientX - r.left, oy = e.clientY - r.top;
+    gp.touches.set(e.pointerId, { stick, which: stick.dataset.stick, ox, oy, rect: r });
+    stick.classList.add('active');
+    for (const c of stick.querySelectorAll('.base, .knob')) { c.style.left = ox + 'px'; c.style.top = oy + 'px'; }
+  } else {
+    gp.touches.set(e.pointerId, { button: true });
+    gp.held.set(e.pointerId, gpButtonAt(e.clientX, e.clientY));
+    gpPaint();
+  }
+  gpQueue();
+});
+
+gpEl.addEventListener('pointermove', (e) => {
+  const t = gp.touches.get(e.pointerId);
+  if (!t) return;
+  e.preventDefault();
+  if (t.stick) {
+    let dx = e.clientX - t.rect.left - t.ox, dy = e.clientY - t.rect.top - t.oy;
+    const d = Math.hypot(dx, dy);
+    if (d > STICK_R) { dx *= STICK_R / d; dy *= STICK_R / d; }
+    const knob = t.stick.querySelector('.knob');
+    knob.style.left = t.ox + dx + 'px'; knob.style.top = t.oy + dy + 'px';
+    gp.sticks[t.which] = [dx / STICK_R, dy / STICK_R];
+  } else {
+    // Sliding a thumb across the D-pad or A/B/X/Y moves to the button under it.
+    const el = gpButtonAt(e.clientX, e.clientY);
+    if (el !== gp.held.get(e.pointerId)) { gp.held.set(e.pointerId, el); gpPaint(); }
+  }
+  gpQueue();
+});
+
+function gpUp(e) {
+  const t = gp.touches.get(e.pointerId);
+  if (!t) return;
+  gp.touches.delete(e.pointerId);
+  if (t.stick) { gp.sticks[t.which] = [0, 0]; resetStick(t.stick); }
+  else { gp.held.delete(e.pointerId); gpPaint(); }
+  gpQueue();
+}
+gpEl.addEventListener('pointerup', gpUp);
+gpEl.addEventListener('pointercancel', gpUp);
+gpEl.addEventListener('lostpointercapture', gpUp);
+gpEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------- send text / clipboard ----------
 let pcClip = '';

@@ -21,6 +21,7 @@
     <span id="status">Connecting…</span>
     <span id="rtt"></span>
     <span class="spacer"></span>
+    <button id="gpBtn" class="hbtn" aria-label="Gamepad">🎮</button>
     <button id="mediaBtn" class="hbtn" aria-label="Remote">♫</button>
     <button id="scBtn" class="hbtn" aria-label="Shortcuts">★</button>
     <button id="kbBtn" class="hbtn" aria-label="Keyboard">⌨︎</button>
@@ -86,6 +87,32 @@
       <button data-vstep="-10">−10</button><button data-vstep="-2">−2</button>
       <button data-vstep="2">+2</button><button data-vstep="10">+10</button>
     </div>
+  </div>
+
+  <div id="gp">
+    <div class="gpTop">
+      <div class="gpSide"><button data-t="l">LT</button><button data-b="256">LB</button></div>
+      <div class="gpMid"><button data-b="32" aria-label="Back">⧉</button><button data-b="1024" class="guide" aria-label="Guide">⊗</button><button data-b="16" aria-label="Start">☰</button></div>
+      <div class="gpSide"><button data-b="512">RB</button><button data-t="r">RT</button></div>
+    </div>
+    <div class="gpBody">
+      <div class="gpCol">
+        <div class="stick" data-stick="l"><div class="base"></div><div class="knob"></div><span>Left stick</span></div>
+        <div class="cross">
+          <button data-b="1" class="up">▲</button><button data-b="4" class="left">◀</button>
+          <button data-b="8" class="right">▶</button><button data-b="2" class="down">▼</button>
+        </div>
+      </div>
+      <div class="gpCenter"><button data-b="64">L3</button><button data-b="128">R3</button><p id="gpMsg"></p></div>
+      <div class="gpCol">
+        <div class="face">
+          <button data-b="32768" class="y">Y</button><button data-b="16384" class="x">X</button>
+          <button data-b="8192" class="b">B</button><button data-b="4096" class="a">A</button>
+        </div>
+        <div class="stick" data-stick="r"><div class="base"></div><div class="knob"></div><span>Right stick</span></div>
+      </div>
+    </div>
+    <div id="gpTurn">Turn your phone sideways for the gamepad.</div>
   </div>
 
   <div id="buttons">

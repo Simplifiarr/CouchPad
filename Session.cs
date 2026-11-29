@@ -20,6 +20,8 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
     readonly SemaphoreSlim sendLock = new(1, 1);   // WebSocket allows one send at a time
     readonly HashSet<char> heldButtons = [];
     readonly HashSet<ushort> heldKeys = [];
+    Gamepad? gamepad;   // plugged in on the first gamepad frame, unplugged when the phone leaves gamepad mode
+    bool gamepadFailed; // don't retry (and re-report) on every frame
 
     public async Task RunAsync(CancellationToken ct)
     {
@@ -47,6 +49,7 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
             // Never leave a key or mouse button stuck down when a phone drops off.
             foreach (var b in heldButtons) Input.Button(b, up: true);
             foreach (var k in heldKeys) Input.KeyEvent(k, up: true);
+            gamepad?.Dispose();
             settings.ShortcutsChanged -= OnShortcutsChanged;
             Clip.Changed -= OnClipboardChanged;
             if (authed) Log.Write($"Disconnected: {ip}");
@@ -131,6 +134,18 @@ sealed class Session(WebSocket ws, IPAddress ip, Settings settings,
                 case "mc": await Media.CommandAsync(p[0]); break;
                 case "vs": Volume.Set(Int(p[0])); break;
                 case "vm": Volume.ToggleMute(); break;
+                case "g":
+                    if (gamepad is null)
+                    {
+                        if (gamepadFailed) break;
+                        gamepad = Gamepad.Create(out var why);
+                        gamepadFailed = gamepad is null;
+                        await SendAsync(gamepad is null ? "gp " + why : "gp ok", ct);
+                        if (gamepad is null) break;
+                    }
+                    gamepad.Set(p);
+                    break;
+                case "g0": gamepad?.Dispose(); gamepad = null; gamepadFailed = false; break;
                 case "p": await SendAsync(msg, ct); break;
             }
         }

@@ -17,6 +17,9 @@ and you just want to point, click and type from your phone without opening a sec
 - **Remote mode (♫):** what's playing on the PC with album art, play/pause, skip, ±10 s, and a slider
   for the PC's real volume. Works with anything that shows in the Windows media overlay (Spotify,
   YouTube in a browser, and so on).
+- **Gamepad mode (🎮):** turn the phone sideways and it's an Xbox controller: two sticks that centre
+  wherever your thumb lands, D-pad, A/B/X/Y, bumpers, triggers, Start/Back/Guide. Each phone is its own
+  controller, so two people can play. Needs the free ViGEmBus driver (see Requirements).
 - **Send text and clipboard (📋):** paste a whole block of text into the PC at once, or have it typed
   key by key. Text you copy on the PC shows up on the phone, one tap to copy it there.
 - **Shortcuts row (★):** one-tap buttons you define on the PC: key combos, links or programs, and Lock.
@@ -29,6 +32,8 @@ and you just want to point, click and type from your phone without opening a sec
 - Windows 10 or 11
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) to build
 - Phone or tablet on the same network as the PC (or a VPN such as Tailscale)
+- For gamepad mode only: the [ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases). If you use
+  Sunshine you most likely have it already.
 
 ## Install (starts automatically)
 Open PowerShell **as administrator** and run:

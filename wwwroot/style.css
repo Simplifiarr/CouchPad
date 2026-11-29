@@ -143,6 +143,37 @@ body.media #pad, body.media #buttons, body.media #keys, body.media #shortcuts { 
   .npText { width: 100%; }
 }
 
+/* ---------- gamepad mode ---------- */
+#gp { display: none; flex: 1; flex-direction: column; gap: 8px; padding: 8px 12px 10px; min-height: 0; touch-action: none; position: relative; }
+body.gamepad #gp { display: flex; }
+body.gamepad #pad, body.gamepad #buttons, body.gamepad #keys, body.gamepad #shortcuts, body.gamepad #media { display: none; }
+#gp button { touch-action: none; font-weight: 600; }
+#gp button.on { background: var(--key-on); filter: none; }
+.gpTop { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gpSide, .gpMid { display: flex; gap: 8px; }
+.gpSide button { min-width: 72px; padding: 12px 0; }
+.gpMid button { width: 52px; height: 44px; padding: 0; font-size: 20px; border-radius: 22px; }
+.gpMid .guide { width: 52px; font-size: 24px; }
+.gpBody { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; min-height: 0; }
+.gpCol { display: grid; grid-template-rows: 1fr 1fr; gap: 10px; min-height: 0; }
+.gpCenter { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; padding-bottom: 6px; }
+.gpCenter button { width: 56px; padding: 10px 0; }
+#gpMsg { color: var(--dim); font-size: 12px; max-width: 120px; text-align: center; margin: 0; }
+.stick { position: relative; background: var(--panel); border-radius: 16px; overflow: hidden; touch-action: none; }
+.stick span { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; color: var(--dim); font-size: 11px; pointer-events: none; }
+.stick .base, .stick .knob { position: absolute; border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); left: 50%; top: 50%; }
+.stick .base { width: 110px; height: 110px; border: 2px solid #2f3546; }
+.stick .knob { width: 54px; height: 54px; background: #3a4157; }
+.stick.active .knob { background: var(--key-on); }
+.cross, .face { position: relative; align-self: center; justify-self: center; width: min(100%, 170px); aspect-ratio: 1; }
+.cross button, .face button { position: absolute; width: 36%; height: 36%; padding: 0; font-size: 18px; }
+.face button { border-radius: 50%; font-size: 22px; }
+.cross .up, .face .y { left: 32%; top: 0; } .cross .down, .face .a { left: 32%; bottom: 0; }
+.cross .left, .face .x { left: 0; top: 32%; } .cross .right, .face .b { right: 0; top: 32%; }
+.face .a { color: #5fd068; } .face .b { color: #ff6b5e; } .face .x { color: #5b9bff; } .face .y { color: #ffd23f; }
+#gpTurn { display: none; position: absolute; inset: 0; background: var(--bg); color: var(--dim); align-items: center; justify-content: center; text-align: center; padding: 30px; font-size: 18px; }
+@media (orientation: portrait) and (max-width: 600px) { #gpTurn { display: flex; } }
+
 /* ---------- tablets and wide screens ---------- */
 /* Wide enough: keys wrap into rows instead of scrolling sideways, and get bigger. */
 @media (min-width: 700px) {
@@ -168,6 +199,7 @@ body.media #pad, body.media #buttons, body.media #keys, body.media #shortcuts { 
   #pad { grid-area: pad; margin: 8px; }
   #buttons { grid-area: buttons; padding-top: 0; }
   #keys button, #shortcuts button { flex: 1 0 auto; }
+  #gp { grid-column: 1 / -1; grid-row: 2 / -1; }
   #media { grid-column: 1 / -1; grid-row: 2 / -1; max-width: 760px; width: 100%; justify-self: center; }
   #art { width: 140px; height: 140px; }
 }

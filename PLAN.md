@@ -40,6 +40,8 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 | `mg` | remote panel poll; server replies `media {json}` (volume, mute, title, artist, app, playing, pos, dur) and `art <data URL>` when the track changes |
 | `mc play\|next\|prev\|stop\|fwd\|back` | media command (Windows media controls, media keys as fallback) |
 | `vs n` / `vm` | set PC volume 0-100 / toggle mute |
+| `g b lx ly rx ry lt rt` | gamepad state (Xbox button bits, sticks ±32767, triggers 0-255); first one plugs in a virtual Xbox 360 pad, server replies `gp ok` / `gp nodriver` / `gp failed` |
+| `g0` | unplug this phone's gamepad |
 | `p <id>` | ping, echoed back |
 
 ## Done
@@ -48,8 +50,8 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
 - 1.5 send-text box (paste / type / copy) and two-way clipboard.
 - 1.6 remote mode: now playing with album art, transport, seek, real PC volume slider.
 - 1.7 optional HTTPS on port 7172 with a Tailscale certificate (tray: Set up HTTPS), renewed automatically.
+- 1.8 gamepad mode: virtual Xbox 360 controller per phone through ViGEmBus, floating sticks, slide-across D-pad and face buttons.
 
 ## Later
 - UAC consent screen (secure desktop) would need a SYSTEM service like Sunshine's.
 - WebRTC data channel (UDP-like) if WebSocket isn't snappy enough.
-- Optional gamepad mode (ViGEm).
