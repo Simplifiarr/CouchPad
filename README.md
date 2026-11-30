@@ -8,6 +8,8 @@ and you just want to point, click and type from your phone without opening a sec
 
 **Steam Deck:** there's also a Decky plugin that works in Game Mode and Desktop Mode. See [deck/README.md](deck/README.md).
 
+**Android TV / Google TV:** there's an app for TV boxes too, with a real mouse pointer, remote keys and gamepads, no root needed. See [android/README.md](android/README.md).
+
 ## Features
 - **Touchpad:** one finger moves, tap clicks, two-finger tap right-clicks, three-finger tap middle-clicks,
   two-finger drag scrolls, tap-then-drag or press-and-hold-then-drag drags.

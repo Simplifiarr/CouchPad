@@ -10,3 +10,5 @@ deck/build/
 deck/out/
 __pycache__/
 out/
+android/build/
+*.keystore

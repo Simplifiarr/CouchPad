@@ -10,7 +10,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <ApplicationIcon>CouchPad.ico</ApplicationIcon>
     <!-- installer\ is its own project (CouchPad-Setup.exe); deck\ is the Steam Deck plugin. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);installer\**;deck\**;out\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);installer\**;deck\**;android\**;out\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

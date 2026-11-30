@@ -67,6 +67,11 @@ Same input path as Sunshine: phone -> tiny packets -> Windows `SendInput`.
   one-liner. Deck: the `deck/scripts/get.sh` one-liner and CouchPad-Deck-Installer.desktop. The Deck
   plugin shares the Windows version number.
 
+- Android TV (android/): the app starts a helper through the box's own network debugging port (its own
+  ADB client, one "Allow USB debugging?" on the TV); the helper runs as the shell user (app_process) and
+  makes virtual USB HID devices through /dev/uhid (keyboard + media keys + mouse while a phone is
+  connected, one gamepad per phone). Media sessions and clipboard through the system services. The
+  phone page gets `dev TV`.
+
 ## Later
-- Android TV box version (Onn 4K, Android 9+ boxes).
 - WebRTC data channel (UDP-like) if WebSocket isn't snappy enough.
